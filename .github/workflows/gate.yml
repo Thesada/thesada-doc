@@ -50,6 +50,11 @@ jobs:
           repository: Thesada/thesada-app
           path: sources/thesada-app
           fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Thesada/thesada-hw
+          path: sources/thesada-hw
+          fetch-depth: 0
       - name: verify claims
         env:
           SPEC_SRC_DIR: ${{ github.workspace }}/sources

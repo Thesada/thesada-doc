@@ -34,4 +34,5 @@ Property monitoring is the example application it grew out of, and the module pa
 - [Examples]({{ site.baseurl }}/examples/) - the starter modules, walked through
 - [Modules]({{ site.baseurl }}/modules/)
 - [Web App]({{ site.baseurl }}/app/)
+- [Hardware]({{ site.baseurl }}/hardware/) - the base carrier board and the printed node case, open hardware under CERN-OHL-P-2.0
 - [Source code](https://github.com/Thesada/thesada-fw)

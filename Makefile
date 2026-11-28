@@ -30,7 +30,8 @@ run: ## Serve the site locally
 ##@ Test
 
 .PHONY: test
-test: ## Prove the claim comments against the firmware and app source
+test: ## The checker's own tests, then the claims and source links against fw, app and hw
+	python3 -m unittest discover -s scripts -p 'test_*.py'
 	python3 scripts/check-spec-drift.py
 
 .PHONY: lint

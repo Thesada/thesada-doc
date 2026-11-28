@@ -23,6 +23,8 @@ A hydronic woodboiler monitoring node built on the LILYGO T-SIM7080-S3 and four 
 
 The board, ADS1115, and wiring all fit inside a standard IP65 enclosure. Sensor cables enter through PG7 and PG9 cable glands.
 
+This is the prototype build, with an ADS1115 breakout. The [base carrier]({{ site.baseurl }}/hardware/base-carrier.html) puts the ADS1115, the CT jacks and a protected 1-Wire bus on one board under the LILYGO, and the printed [node case]({{ site.baseurl }}/hardware/node-case.html) is made for that stack. See [Hardware]({{ site.baseurl }}/hardware/).
+
 ![OWB monitor node closeup]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-closeup.png)
 
 ---

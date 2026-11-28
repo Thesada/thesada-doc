@@ -71,15 +71,10 @@ Custom firmware (`thesada-fw`) for all Thesada nodes. Supports multiple ESP32 bo
 | LILYGO T-SIM7080-S3 (debug) | `esp32-owb-debug` | Same hardware as `esp32-owb`, with CDC serial and the cellular-debug CLI commands enabled |
 | ESP32-S3 bare devkit | `esp32-s3-debug` | USB CDC serial, no LILYGO peripherals - bench bring-up target |
 | ESP32-S3 bare devkit (rescue) | `esp32-s3-debug-rescue` | Stripped recovery build for the bare S3 devkit |
+| ESP32-S3 devkit on the base carrier | `esp32-s3-carrier` | ADS1115 and DS18B20 on, no modem, PMU or SD |
+
+<!-- claim: repo=thesada-fw file=platformio.ini match="^\[env:esp32-s3-carrier\]$" -->
 
 Board-specific module overrides are in `src/thesada_config.h`. The default build targets the LILYGO T-SIM7080-S3; `-DBOARD_S3_BARE` switches to the bare ESP32-S3 devkit, `-DBOARD_OWB_RESCUE` strips every optional module for a minimum-flash recovery image.
 
-### Node in its case
-
-The primary target on the thesada.io base carrier v0.1, inside a printed node case. Brass threaded inserts hold the lid screws, a gasket sits in the lid groove and sensor cables enter through a PG7 cable gland.
-
-![LILYGO T-SIM7080-S3 on the base carrier board inside an open white printed case with a black gasket, brass inserts and a PG7 cable gland]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
-
-The same case printed in teal, with the lid resting on top and four cable entry holes on the side.
-
-![Teal printed node case with its black lid resting on top and four round cable entry holes on the side]({{ site.baseurl }}/assets/img/hardware/node-case-teal.jpg)
+The boards these environments run on, the [base carrier]({{ site.baseurl }}/hardware/base-carrier.html) and the printed [node case]({{ site.baseurl }}/hardware/node-case.html), are in the [Hardware]({{ site.baseurl }}/hardware/) section.
