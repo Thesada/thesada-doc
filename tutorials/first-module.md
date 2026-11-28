@@ -210,7 +210,7 @@ Every module lists itself in `lib_deps` because self-registering code is never r
 
 ## 6. Publishing
 
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/EventBus.h match="static void publish\(const std::string& event, JsonObject data\)" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/EventBus.h match="static void\s+publish\(const std::string& event, JsonObject data\)" -->
 The read goes out two doors on purpose. `MQTTClient::publish` puts a bare number on `<prefix>/sensor/soil/bed1`, which is what Home Assistant and a dashboard want. `EventBus::publish("soil", ...)` hands the same reading, as JSON, to anything on the board that subscribed: Lua rules, the SD logger, a display. The module knows nothing about who listens, which is what keeps it at seventy lines.
 
 `SensorRegistry::add` in `begin()` is the third, smaller door: it puts the reading under the `sensors` shell command, so `sensors soil` on serial, HTTP or MQTT prints it without a broker round trip.

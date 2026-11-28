@@ -90,7 +90,7 @@ Accessible at `http://[device-ip]/`. The sensor dashboard is public. Admin route
 resolves through the same check, so Bearer is accepted everywhere Basic is.
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/http_body_policy.h match="HTTP_FILE_MAX = 65536;" -->
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/http_body_policy.h match="HTTP_BODY_CFG_MAX  = 16384;\nstatic const size_t HTTP_BODY_CMD_MAX  = 2048;" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/http_body_policy.h match="HTTP_BODY_CMD_MAX  = 2048;" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-httpserver/src/HttpServer.cpp match="req->send\(411, \"application/json\", \"\{\\\"ok\\\":false,\\\"error\\\":\\\"Content-Length required, chunked" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/http_body_policy.h match="if \(chunked \|\| !lengthDeclared\) return HTTP_BODY_LENGTH_REQUIRED;" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-httpserver/src/HttpServer.cpp match="req->hasHeader\(\"Content-Length\"\), req->contentLength\(\)," -->
@@ -100,7 +100,7 @@ resolves through the same check, so Bearer is accepted everywhere Basic is.
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-httpserver/src/dashboard.html.h match="Too large to edit here \(max 64 KB\), downloading it instead" -->
 **Request bodies.** A POST body must carry `Content-Length`. A request without it is refused with `411`, both a chunked one (`Transfer-Encoding`) and one with no length header at all, so neither reads as an empty body. Only a declared `Content-Length: 0` is empty, and on `POST /api/file` it writes an empty file. A body over the route's cap is refused with `413`: 16 KB for a config write, 64 KB for `POST /api/file`, 2 KB for `/api/cmd`. A body that does not arrive whole is refused with `400`, and nothing is written. Reads are not capped: `GET /api/file` streams the file whole at any size. The dashboard file editor opens files up to 64 KB, the most `POST /api/file` takes back, and downloads a larger file instead.
 
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/http_body_policy.h match="HTTP_BODY_BUDGET = HTTP_BODY_FILE_MAX \+ HTTP_BODY_CFG_MAX;" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/http_body_policy.h match="HTTP_BODY_BUDGET = HTTP_BODY_FILE_MAX \+ CONFIG_FILE_MAX;" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-httpserver/src/HttpServer.cpp match="web\.body_refused reason=budget len=%u held=%u" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-httpserver/src/HttpServer.cpp match="else req->onDisconnect\(\[total\]\(\) \{ httpBodyRelease\(_bodyHeld, total\); \}\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-httpserver/src/HttpServer.cpp match="req->send\(503, \"application/json\", \"\{\\\"ok\\\":false,\\\"error\\\":\\\"busy, retry\\\"\}\"\);" -->

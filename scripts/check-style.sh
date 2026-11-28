@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # allow-long-comment
-# check-style.sh - two rules AGENTS.md already states but nothing enforced,
+# check-style.sh - two style rules that nothing enforced,
 # so both drifted in by hand.
 #
 #   1. No em dashes or en dashes. Hyphens only. Strictest rule in the repo.
@@ -17,8 +17,7 @@ cd "$(cd "$(dirname "$0")/.." && pwd)"
 if [ $# -gt 0 ]; then
   files=("$@")
 else
-  # -f skips dangling symlinks: some pages point into a private repo and are
-  # absent on a fresh checkout. grep would silently match nothing instead.
+  # -f skips dangling symlinks, absent on a fresh checkout. grep would silently match nothing instead.
   files=()
   while IFS= read -r f; do
     if [ -f "$f" ]; then files+=("$f"); fi

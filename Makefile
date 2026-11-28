@@ -56,5 +56,3 @@ indexnow: ## Submit the live sitemap to IndexNow (Bing and others)
 .PHONY: clean
 clean: ## Remove the Jekyll build output
 	rm -rf _site .jekyll-cache
-
--include .forgejo/publish.mk

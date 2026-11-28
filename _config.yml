@@ -61,7 +61,6 @@ defaults:
         alt: "Thesada: open-source ESP32 firmware for production IoT"
 
 exclude:
-  - AGENTS.md
   - README.md
   - Gemfile
   - Gemfile.lock
