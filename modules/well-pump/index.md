@@ -1,11 +1,11 @@
 ---
-title: Well Pump Monitoring System
+title: Water Well Pump Monitor
 parent: Modules
 nav_order: 3
-description: "DIY open-source well pump monitor: watch a water well pump for dry running, short cycling, a stopped pump and freezing, with alerts to your phone."
+description: "Open-source water well pump monitor. Watches your well pump for dry running, short cycling, a stopped pump and freezing, and alerts your phone."
 ---
 
-# Well Pump Monitoring System
+# Monitor Your Water Well Pump for Dry Running and Short Cycling
 
 > **On the bench, not in the field yet.** This monitor is still being designed. If you look after wells or pumps and want to know more, or would like to try it in a test setup, get in touch: [info@hit-con.ca](mailto:info@hit-con.ca)
 

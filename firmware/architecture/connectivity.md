@@ -105,22 +105,21 @@ Force mode bypasses `isNewer()` and the [fled-release skip](#the-fled-release-sk
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/boot_wait_policy.h match="TASK_WDT_TIMEOUT_MS = 30000;" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="yield\(\); Watchdog::feed\(\);\n    Shell::pumpConsole\(\);" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="int n = stream->readBytes\(buf, std::min\(\(size_t\)avail, sizeof\(buf\)\)\);" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="uint32_t deadline = millis\(\) \+ 5UL \* 60UL \* 1000UL;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="while \(msWithin\(millis\(\), t0, 5UL \* 60UL \* 1000UL\)\)" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="Unfed: TCP 10 s \+ TLS 10 s \+ headers 5 s idle per line" -->
 **Watchdog-safe download loop**: over WiFi the body loop feeds the task watchdog on every pass and reads at most `min(available, 1024)` bytes, which are already buffered, so `readBytes()` never waits on a slow sender. A trickle keeps the loop polling and fed, and the whole body is capped at 5 minutes. The task watchdog window is 30 s. The steps before the loop are not fed while they wait: connect, TLS handshake and headers are bounded by 10 s, 10 s and 5 s of silence per header line.
 
 **TLS:** loads `/ca.crt` from LittleFS. If the file is missing or empty, the OTA client falls back to a PROGMEM bundle of common public TLS roots baked into the firmware. The OTA path stays cert-validated even when the LittleFS data partition has been wiped.
 
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp absent="insecure_url" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="http\.begin\(plainClient, url\);" -->
-**URL scheme:** on the released firmware, an `http://` manifest URL or binary `url` is fetched over WiFi as plain HTTP, whether `ota.allow_insecure` is set or not. `ota.allow_insecure` only governs the case with no CA at all. The manifest is not signed, so over plain HTTP an on-path host can set the binary and its `sha256` together. Use `https://` URLs only. Over cellular every OTA fetch is TLS, so an `http://` URL fails there.
+**URL scheme:** an `http://` manifest URL or binary `url` is refused unless `ota.allow_insecure` is set. The manifest is not signed, so over plain HTTP an on-path host can set the binary and its `sha256` together. Use `https://` URLs only. Over cellular every OTA fetch is TLS, so an `http://` URL fails there.
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/ota_verify_policy.h match="if \(strncmp\(url, \"https://\", 8\) == 0\) return true;\n  return allowInsecure && strncmp\(url, \"http://\", 7\) == 0;" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.check_refused reason=insecure_url url=%.80s" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.phase_change from=fetch_manifest to=idle reason=insecure_url url=%.80s" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="publishOtaRefusal\(\"insecure-url\"\)" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="bool ok = Cellular::httpsGet\(host, path, port, otaCellularCa\(\), wrap, outStatus\);" -->
-**In the next release:** the manifest URL, configured or an `ota.check <url>` override, and the binary `url` must start with `https://`.
+The manifest URL, configured or an `ota.check <url>` override, and the binary `url` must start with `https://`.
 
 | URL | Result |
 |---|---|

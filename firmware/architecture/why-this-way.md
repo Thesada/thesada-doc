@@ -31,7 +31,7 @@ The registry also owns the activation gate: a module runs only when its `config.
 
 ## An event bus, not direct calls
 
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/EventBus.h match="static void subscribe\(const std::string& event, EventCallback cb\)" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/EventBus.h match="static bool\s+subscribe\(const std::string& event, EventCallback cb," -->
 Modules publish JSON on a named event and subscribe to names. The temperature module does not know that the SD logger, the web dashboard, the MQTT client and the Lua engine all read its output; it would be identical if none of them existed. That is the property that lets a product leave a module out of the build without touching the ones it keeps.
 
 The cost is real: there is no compile-time check that anyone listens, and the payload shape is a convention, not a type. The pages under [Architecture]({{ site.baseurl }}/firmware/architecture/overview.html) and [MQTT Topics]({{ site.baseurl }}/firmware/mqtt-topics.html) are where those conventions are written down, and the spec-drift gate on this site checks the ones that matter against the source.

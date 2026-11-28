@@ -250,7 +250,7 @@ def check_deployed(fields, where, spec, manifests):
 
 
 def markdown_files():
-    """Readable tracked markdown. Some pages are symlinks into a private repo,
+    """Readable tracked markdown. Some pages are symlinks,
     so they dangle on a fresh checkout; skip those instead of crashing."""
     for path in sorted(ROOT.rglob("*.md")):
         if any(part in SKIP_DIRS for part in path.relative_to(ROOT).parts):
