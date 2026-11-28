@@ -73,3 +73,13 @@ Custom firmware (`thesada-fw`) for all Thesada nodes. Supports multiple ESP32 bo
 | ESP32-S3 bare devkit (rescue) | `esp32-s3-debug-rescue` | Stripped recovery build for the bare S3 devkit |
 
 Board-specific module overrides are in `src/thesada_config.h`. The default build targets the LILYGO T-SIM7080-S3; `-DBOARD_S3_BARE` switches to the bare ESP32-S3 devkit, `-DBOARD_OWB_RESCUE` strips every optional module for a minimum-flash recovery image.
+
+### Node in its case
+
+The primary target on the thesada.io base carrier v0.1, inside a printed node case. Brass threaded inserts hold the lid screws, a gasket sits in the lid groove and sensor cables enter through a PG7 cable gland.
+
+![LILYGO T-SIM7080-S3 on the base carrier board inside an open white printed case with a black gasket, brass inserts and a PG7 cable gland]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
+
+The same case printed in teal, with the lid resting on top and four cable entry holes on the side.
+
+![Teal printed node case with its black lid resting on top and four round cable entry holes on the side]({{ site.baseurl }}/assets/img/hardware/node-case-teal.jpg)
