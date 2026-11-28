@@ -119,7 +119,7 @@ Force mode bypasses `isNewer()` and the [fled-release skip](#the-fled-release-sk
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.phase_change from=fetch_manifest to=idle reason=insecure_url url=%.80s" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="publishOtaRefusal\(\"insecure-url\"\)" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="bool ok = Cellular::httpsGet\(host, path, port, otaCellularCa\(\), wrap, outStatus\);" -->
-The manifest URL, configured or an `ota.check <url>` override, and the binary `url` must start with `https://`.
+The manifest URL, configured or an `ota.check <url>` override, and the binary `url` must start with `https://` unless `ota.allow_insecure` is set. Use `https://` even with it set.
 
 | URL | Result |
 |---|---|
