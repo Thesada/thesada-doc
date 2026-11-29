@@ -18,6 +18,11 @@ Keys:
     ref     optional, git ref to read (default: the repo's ref in the map)
     match   optional, Python regex that MUST appear in the file
     absent  optional, Python regex that MUST NOT appear in the file
+    count   optional, integer: match must hit exactly this many times
+    sum     optional, integer: the first group of every match hit adds up to
+            this (a BOM's quantity column)
+    same    optional, path in this repo that must be a byte copy of file
+            (an image copied from the source repo)
     deployed optional, CalVer YY.0M.MICRO; every fleet channel in the repo's
             `deployed` map must offer at least this version, read live from
             the OTA manifests. A ref proves the code exists; this proves it
@@ -25,6 +30,11 @@ Keys:
     why     optional, free text, ignored by the checker, read by humans
 
 With neither match nor absent, the claim asserts only that the file exists.
+Files are read as UTF-8, or as UTF-16 when they start with its byte order mark.
+
+Every link on a page into a source repo's web view, `<web>/blob|tree|raw/<ref>/<path>`
+or the raw.githubusercontent.com form, is checked too: the path must exist at
+that ref. `web` in the map defaults to the repo url without `.git`.
 
 Sources resolve in this order, so it runs the same locally and in CI:
 
@@ -43,6 +53,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -56,7 +67,11 @@ CLAIM_RE = re.compile(r"<!--\s*claim:\s*(.*?)\s*-->", re.DOTALL)
 # hold spaces and equals signs.
 KV_RE = re.compile(r'(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|(\S+))')
 
-KNOWN_KEYS = {"repo", "file", "ref", "match", "absent", "deployed", "why"}
+KNOWN_KEYS = {"repo", "file", "ref", "match", "absent", "count", "sum", "same", "deployed", "why"}
+LINK_RE = re.compile(
+    r"https://(?:github\.com/([\w.-]+)/([\w.-]+)/(?:blob|tree|raw)"
+    r"|raw\.githubusercontent\.com/([\w.-]+)/([\w.-]+))/([^/\s)]+)/([^\s)#?\"'<>]+)"
+)
 CALVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
 
@@ -104,11 +119,20 @@ def resolve_repo(name, spec):
     return dest
 
 
+def decode(raw):
+    """UTF-16 when the file carries its byte order mark (EasyEDA BOMs), else UTF-8."""
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8", errors="replace")
+
+
 def read_at_ref(repo_dir, ref, path):
-    """File contents at a ref, or None when the path is absent there."""
-    r = git(["show", f"{ref}:{path}"], cwd=repo_dir)
+    """File bytes at a ref, or None when the path is absent there."""
+    r = subprocess.run(
+        ["git", "show", f"{ref}:{path}"], cwd=repo_dir, capture_output=True, check=False
+    )
     if r.returncode != 0:
-        err = r.stderr.strip()
+        err = r.stderr.decode("utf-8", errors="replace").strip()
         # Distinguish "no such ref" (checker cannot run) from "no such path"
         # (the claim is wrong, which is the whole point of the gate).
         if "unknown revision" in err or "not a tree object" in err or "bad revision" in err:
@@ -151,15 +175,8 @@ def parse_claim(raw, where):
     return fields
 
 
-def check_claim(fields, where, sources, fetched, manifests):
-    repo = fields["repo"]
-    if repo not in sources:
-        raise Broken(f"{where}: unknown repo {repo!r}, add it to spec-sources.json")
-
-    spec = sources[repo]
-    ref = fields.get("ref", spec["ref"])
-    path = fields["file"]
-
+def fetch_ref(repo, spec, ref, fetched):
+    """(checkout dir, local ref name) for repo@ref, fetched once per run."""
     repo_dir = resolve_repo(repo, spec)
     key = (repo, ref)
     if key not in fetched:
@@ -174,19 +191,69 @@ def check_claim(fields, where, sources, fetched, manifests):
                 f"cannot fetch {ref!r} from {repo}: {r.stderr.strip().splitlines()[-1:]}"
             )
         fetched[key] = f"refs/spec-drift/{repo}/{ref}"
-    resolved = fetched[key]
+    return repo_dir, fetched[key]
 
-    body = read_at_ref(repo_dir, resolved, path)
-    if body is None:
+
+def claim_int(fields, key, where):
+    try:
+        return int(fields[key])
+    except ValueError:
+        raise Broken(f"{where}: {key} must be an integer, got {fields[key]!r}")
+
+
+def check_claim(fields, where, sources, fetched, manifests):
+    repo = fields["repo"]
+    if repo not in sources:
+        raise Broken(f"{where}: unknown repo {repo!r}, add it to spec-sources.json")
+
+    spec = sources[repo]
+    ref = fields.get("ref", spec["ref"])
+    path = fields["file"]
+    for key in ("count", "sum"):
+        if key in fields and "match" not in fields:
+            raise Broken(f"{where}: {key} needs a match regex")
+
+    repo_dir, resolved = fetch_ref(repo, spec, ref, fetched)
+    raw = read_at_ref(repo_dir, resolved, path)
+    if raw is None:
         raise Fail(f"{path} does not exist in {repo}@{ref}")
+    body = decode(raw)
+
+    if "same" in fields:
+        local = ROOT / fields["same"]
+        if not local.is_file():
+            raise Fail(f"{fields['same']} is missing, it should be a copy of {repo}@{ref}:{path}")
+        if local.read_bytes() != raw:
+            raise Fail(f"{fields['same']} differs from {repo}@{ref}:{path}, copy it again")
 
     if "match" in fields:
         try:
             pattern = re.compile(fields["match"], re.MULTILINE)
         except re.error as e:
             raise Broken(f"{where}: match is not a valid regex: {e}")
-        if not pattern.search(body):
+        hits = list(pattern.finditer(body))
+        if not hits:
             raise Fail(f"{repo}@{ref}:{path} does not contain /{fields['match']}/")
+        if "count" in fields:
+            want = claim_int(fields, "count", where)
+            if len(hits) != want:
+                raise Fail(
+                    f"{repo}@{ref}:{path} has {len(hits)} hit(s) of /{fields['match']}/, "
+                    f"this page says {want}"
+                )
+        if "sum" in fields:
+            want = claim_int(fields, "sum", where)
+            if pattern.groups < 1:
+                raise Broken(f"{where}: sum needs a capture group in match")
+            try:
+                total = sum(int(h.group(1)) for h in hits)
+            except (TypeError, ValueError):
+                raise Fail(f"{repo}@{ref}:{path}: a /{fields['match']}/ group is not an integer")
+            if total != want:
+                raise Fail(
+                    f"{repo}@{ref}:{path}: /{fields['match']}/ groups add up to {total}, "
+                    f"this page says {want}"
+                )
 
     if "absent" in fields:
         try:
@@ -249,6 +316,42 @@ def check_deployed(fields, where, spec, manifests):
         )
 
 
+def web_base(spec):
+    """(owner, repo) of a source's GitHub web view, lower-cased, or None."""
+    web = spec.get("web") or re.sub(r"\.git$", "", spec["url"])
+    m = re.match(r"https://github\.com/([\w.-]+)/([\w.-]+)/?$", web)
+    return (m.group(1).lower(), m.group(2).lower()) if m else None
+
+
+def check_links(text, rel, sources, fetched):
+    """Links into a source repo must name a path that exists at their ref.
+
+    Returns (failures, checked). An unreachable source raises Broken.
+    """
+    by_web = {}
+    for name, spec in sources.items():
+        base = web_base(spec)
+        if base:
+            by_web[base] = (name, spec)
+
+    failures, checked = [], 0
+    for m in LINK_RE.finditer(text):
+        owner = (m.group(1) or m.group(3)).lower()
+        repo_web = (m.group(2) or m.group(4)).lower()
+        if (owner, repo_web) not in by_web:
+            continue
+        name, spec = by_web[(owner, repo_web)]
+        ref = m.group(5)
+        path = urllib.parse.unquote(m.group(6)).rstrip("/")
+        line = text[: m.start()].count("\n") + 1
+        checked += 1
+        repo_dir, resolved = fetch_ref(name, spec, ref, fetched)
+        r = git(["cat-file", "-e", f"{resolved}:{path}"], cwd=repo_dir)
+        if r.returncode != 0:
+            failures.append((f"{rel}:{line}", f"link to {path} does not resolve in {name}@{ref}"))
+    return failures, checked
+
+
 def markdown_files():
     """Readable tracked markdown. Some pages are symlinks,
     so they dangle on a fresh checkout; skip those instead of crashing."""
@@ -271,7 +374,7 @@ def main():
         print(f"check-spec-drift: {e}", file=sys.stderr)
         return 2
 
-    failures, broken, checked = [], [], 0
+    failures, broken, checked, links = [], [], 0, 0
     fetched, manifests = {}, {}
 
     for path in markdown_files():
@@ -288,6 +391,12 @@ def main():
                 failures.append((where, str(e)))
             except Broken as e:
                 broken.append(str(e))
+        try:
+            link_failures, n = check_links(text, rel, sources, fetched)
+            failures.extend(link_failures)
+            links += n
+        except Broken as e:
+            broken.append(str(e))
 
     if broken:
         print("check-spec-drift: could not evaluate:", file=sys.stderr)
@@ -310,7 +419,7 @@ def main():
         return 2
     if failures:
         return 1
-    print(f"check-spec-drift: ok ({checked} claim(s) verified)")
+    print(f"check-spec-drift: ok ({checked} claim(s), {links} source link(s) verified)")
     return 0
 
 
