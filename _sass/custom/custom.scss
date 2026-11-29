@@ -52,3 +52,15 @@ pre.highlight code {
   font-size: 1.25em;
   font-weight: 300;
 }
+
+.home-strip {
+  font-size: 0.85em;
+  color: #a7a6b0;
+  margin: 0 0 1.5em;
+}
+
+// Pictures never push the page wider than the viewport
+main img {
+  max-width: 100%;
+  height: auto;
+}

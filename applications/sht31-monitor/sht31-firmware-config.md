@@ -1,7 +1,7 @@
 ---
-title: Firmware Config
+title: SHT31 Firmware Config
 parent: SHT31 Monitor
-grand_parent: Modules
+grand_parent: Applications
 nav_order: 2
 description: "Firmware configuration for the SHT31 temperature and humidity monitor on thesada-fw."
 ---

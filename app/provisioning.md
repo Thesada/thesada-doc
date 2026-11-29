@@ -1,5 +1,5 @@
 ---
-title: Provisioning
+title: Web App Provisioning
 parent: Web App
 nav_order: 6
 description: "Bringing a tenant and its devices online: creating a tenant, issuing MQTT credentials, and the device pairing flow."
@@ -95,7 +95,7 @@ Multiple rows per `device_id` are therefore expected rather than a fault, bounde
 | Field | Source |
 |---|---|
 | Device ID | the device's setup portal (planned - see the note under Enrollment flow), e.g. `thesada-0123456789ab` |
-| Claim code | the same portal. It rotates per portal session, so a rejected code means reload the device page and use the new one |
+| Claim code | the device sticker and the claim link on the same portal. It is seeded once at flash time and never rotates, so a rejected code means a typo or another unit's code |
 
 It is **not** a browsable list of unclaimed devices, and that is a security decision rather than a UI preference. Enrollments have no tenant until they are claimed, so any list of them is inherently cross-tenant: showing one would let any signed-in user claim any device on the deployment the moment they know its id, and ids are guessable from a neighbouring unit. The authorization model cannot express the rule that would be wanted either, since an action is either super-admin-only or open to everyone. Requiring the claim token from the device's own setup page makes physical possession the authorization, which is the property that matters and the only one available.
 

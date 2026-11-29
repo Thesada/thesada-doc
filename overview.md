@@ -80,21 +80,21 @@ Source: [Thesada/thesada-fw](https://github.com/Thesada/thesada-fw), GPL-3.0. Mo
 
 Source: [Thesada/thesada-app](https://github.com/Thesada/thesada-app), AGPL-3.0. It runs as one Go binary, so it can be self-hosted. More in [Web App]({{ site.baseurl }}/app/).
 
-Already on Home Assistant? The firmware announces every sensor to it over MQTT, no app needed. See [OWB Home Assistant]({{ site.baseurl }}/modules/owb-monitor/owb-home-assistant.html).
+Already on Home Assistant? The firmware announces every sensor to it over MQTT, no app needed. See [OWB Home Assistant]({{ site.baseurl }}/applications/owb-monitor/owb-home-assistant.html).
 
 <!-- claim: repo=thesada-fw file=README.md match="Home Assistant auto-discovery, per sensor" -->
 
 ---
 
-## 4. Modules: what it is set up to watch
+## 4. Applications: what it is set up to watch
 
 A module is one application on the same hardware and firmware: which probes, which clamps, which rules.
 
 | Module | Watches | Where it stands |
 |---|---|---|
-| [OWB Monitor]({{ site.baseurl }}/modules/owb-monitor/owb-index.html) | Outdoor wood boiler: supply and return on two loops, both pump currents | Running on our boiler |
-| [SHT31 Monitor]({{ site.baseurl }}/modules/sht31-monitor/sht31-index.html) | Room temperature and humidity | Running |
-| [Well Pump Monitor]({{ site.baseurl }}/modules/well-pump/) | Short cycling, running dry, tank pressure, pump house freezing | On the bench |
+| [OWB Monitor]({{ site.baseurl }}/applications/owb-monitor/owb-index.html) | Outdoor wood boiler: supply and return on two loops, both pump currents | Running on our boiler |
+| [SHT31 Monitor]({{ site.baseurl }}/applications/sht31-monitor/sht31-index.html) | Room temperature and humidity | Running |
+| [Well Pump Monitor]({{ site.baseurl }}/applications/well-pump/) | Short cycling, running dry, tank pressure, pump house freezing | On the bench |
 
 ---
 

@@ -18,6 +18,9 @@ social:
 
 theme: just-the-docs
 
+include:
+  - _redirects
+
 plugins:
   - jekyll-seo-tag
   - jekyll-feed
@@ -27,11 +30,10 @@ search_enabled: true
 heading_anchors: true
 
 color_scheme: dark
-mermaid:
-  version: "10.9.0"
+mermaid_version: "10.9.0"
 nav_sort: case_insensitive
 
-footer_content: "Thesada - AGPL-3.0-only (app) / GPL-3.0-only (firmware) / CC BY-NC-SA 4.0 (docs) - <a href='/legal/license.html'>License</a> - <a href='https://foothillsbuilds.com/about/' target='_blank' rel='noopener noreferrer'>About</a> - A <a href='https://hit-con.ca'>HIT CON</a> project"
+footer_content: "Thesada - AGPL-3.0-only (app) / GPL-3.0-only (firmware) / CC BY-NC-SA 4.0 (docs) - <a href='/legal/license.html'>License</a> - <a href='https://foothillsbuilds.com/about/' target='_blank' rel='noopener noreferrer'>About</a> - A <a href='https://hit-con.ca'>HIT CON</a> project - <a href='https://sends.hit-con.ca/'>What It Sends</a> - <a href='/feed.xml'>Feed</a>"
 
 aux_links:
   "GitHub":

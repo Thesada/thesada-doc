@@ -1,5 +1,5 @@
 ---
-title: Wiring
+title: OWB Wiring
 parent: OWB Monitor
 grand_parent: Modules
 nav_order: 2

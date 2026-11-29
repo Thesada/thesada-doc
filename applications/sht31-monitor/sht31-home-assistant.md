@@ -1,5 +1,5 @@
 ---
-title: Home Assistant
+title: SHT31 Home Assistant
 parent: SHT31 Monitor
 grand_parent: Modules
 nav_order: 3

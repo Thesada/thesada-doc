@@ -1,7 +1,7 @@
 ---
 title: Bill of Materials
 parent: OWB Monitor
-grand_parent: Modules
+grand_parent: Applications
 nav_order: 1
 description: "Bill of materials for the outdoor wood boiler monitoring node - DS18B20, CT clamps, ADS1115, LILYGO T-SIM7080-S3."
 ---

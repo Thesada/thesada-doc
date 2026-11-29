@@ -1,15 +1,15 @@
 ---
 title: Water Well Pump Monitor
-parent: Modules
+parent: Applications
 nav_order: 3
 description: "Open-source water well pump monitor. Watches your well pump for dry running, short cycling, a stopped pump and freezing, and alerts your phone."
 ---
 
 # Monitor Your Water Well Pump for Dry Running and Short Cycling
 
-{% include parts.md current="modules" %}
+{% include parts.md current="applications" %}
 
-> **On the bench, not in the field yet.** This monitor is still being designed. If you look after wells or pumps and want to know more, or would like to try it in a test setup, get in touch: [iot@hit-con.ca](mailto:iot@hit-con.ca)
+> **On the bench, not in the field yet.** This monitor is still being designed. Want your well watched? Start at [hit-con.ca/monitoring](https://hit-con.ca/monitoring/).
 
 Monitors a water well pump and its pressure tank: is the pump running, is it running dry, is it short cycling, and is the pump house about to freeze. It sends an alert to your phone before a small problem becomes a burnt-out pump or a burst pipe. Open source, about $57 CAD in parts, no cloud subscription.
 
@@ -223,4 +223,4 @@ Order the pressure transducer early - AliExpress lead time is 2-4 weeks. Verify 
 
 ---
 
-> **On the bench, not in the field yet.** This monitor is still being designed. If you look after wells or pumps and want to know more, or would like to try it in a test setup, get in touch: [iot@hit-con.ca](mailto:iot@hit-con.ca)
+> **On the bench, not in the field yet.** This monitor is still being designed. Want your well watched? Start at [hit-con.ca/monitoring](https://hit-con.ca/monitoring/).

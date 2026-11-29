@@ -46,7 +46,7 @@ Only one board has been fabricated: the base carrier. Everything under [Design s
 | [Node case]({{ site.baseurl }}/hardware/node-case.html) | Renders, photos, materials, inserts, gasket, glands and print settings |
 | [Design stage]({{ site.baseurl }}/hardware/design-stage.html) | The boards that exist only as designs |
 | [Firmware]({{ site.baseurl }}/firmware/) | Build environments and modules for these boards |
-| [OWB Monitor]({{ site.baseurl }}/modules/owb-monitor/owb-index.html) | The application the carrier grew out of |
+| [OWB Monitor]({{ site.baseurl }}/applications/owb-monitor/owb-index.html) | The application the carrier grew out of |
 | [Source](https://github.com/Thesada/thesada-hw) | GitHub, CERN-OHL-P-2.0 |
 
 {% include parts.md current="hardware" cta=true %}

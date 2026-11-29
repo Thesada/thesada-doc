@@ -1,5 +1,5 @@
 ---
-title: Wiring
+title: SHT31 Wiring
 parent: SHT31 Monitor
 grand_parent: Modules
 nav_order: 1

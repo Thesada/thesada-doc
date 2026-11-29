@@ -1,0 +1,2 @@
+/modules /applications 301
+/modules/* /applications/:splat 301

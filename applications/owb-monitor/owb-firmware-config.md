@@ -1,5 +1,5 @@
 ---
-title: Firmware Config
+title: OWB Firmware Config
 parent: OWB Monitor
 grand_parent: Modules
 nav_order: 3
