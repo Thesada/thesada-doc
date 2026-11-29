@@ -30,3 +30,25 @@ pre.highlight code {
   color: #e6edf3;
   font-size: 0.85em;
 }
+
+// Section strip that ties hardware, firmware, app and modules together
+.parts-strip {
+  font-size: 0.85em;
+  color: #a7a6b0;
+  border-top: 1px solid #30363d;
+  border-bottom: 1px solid #30363d;
+  padding: 0.5em 0;
+  margin: 0 0 1.5em;
+}
+
+.parts-cta {
+  font-size: 0.9em;
+  border-left: 3px solid #7253ed;
+  padding-left: 0.75em;
+}
+
+// Home: the opening line and the problem stories
+.home-lead {
+  font-size: 1.25em;
+  font-weight: 300;
+}

@@ -1,22 +1,24 @@
 ---
 title: Modules
-nav_order: 7
-description: "Applications built on the Thesada framework - OWB monitor, SHT31 monitor, well pump monitor. Wiring, BOM, and configuration for each."
+nav_order: 6
+description: "What Thesada is set up to watch: the outdoor wood boiler monitor, the indoor SHT31 monitor and the well pump monitor. Wiring, BOM, and configuration for each."
 has_children: true
 ---
 
 # Modules
 
-These are applications built on the framework, each one a module that adds its sensors and alert rules on top of the shared firmware rather than forking it. They double as worked references for building your own. Select a module below for wiring diagrams, BOM, and config.
+{% include parts.md current="modules" %}
 
----
+A module is one application on the shared [hardware]({{ site.baseurl }}/hardware/) and [firmware]({{ site.baseurl }}/firmware/): which probes and clamps go where, and which alert rules watch them. Each adds its sensors and rules on top of the firmware rather than forking it, so the pages double as worked references for building your own.
 
-## OWB Monitor
+| Module | Watches | Where it stands |
+|---|---|---|
+| [OWB Monitor]({{ site.baseurl }}/modules/owb-monitor/owb-index.html) | Outdoor wood boiler: supply and return temperatures on two loops, the current of both pumps, alerts when the boiler needs attention | Running on our boiler |
+| [SHT31 Monitor]({{ site.baseurl }}/modules/sht31-monitor/sht31-index.html) | Indoor temperature and humidity, for rooms and sheltered spots | Running |
+| [Well Pump Monitor]({{ site.baseurl }}/modules/well-pump/) | Short cycling, running dry, a stopped pump, tank pressure and a freezing pump house | On the bench, not in the field yet |
 
-Outdoor wood boiler monitor. Tracks supply and return temperatures on two loops, pump current draw, and sends alerts when the boiler requires attention.
+<!-- claim: repo=thesada-fw file=README.md match="Currently deployed on an outdoor wood boiler, reporting temperature, pump current and battery, plus indoor climate on a second sensor\." -->
 
----
+Each page has the wiring, the parts list and the config. Alerts reach you through the [web app]({{ site.baseurl }}/app/) by email, Telegram or webhook, or through your own Home Assistant.
 
-## SHT31 Monitor
-
-Temperature and humidity sensor module based on the Sensirion SHT31. Suitable for indoor and sheltered outdoor use.
+{% include parts.md current="modules" cta=true %}

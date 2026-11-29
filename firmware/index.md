@@ -7,7 +7,9 @@ description: "thesada-fw - custom ESP32-S3 firmware with MQTT over TLS, cellular
 
 # Firmware
 
-Custom firmware (`thesada-fw`) for all Thesada nodes. Supports multiple ESP32 board variants with compile-time module selection. This section documents the firmware architecture, configuration, and testing.
+{% include parts.md current="firmware" %}
+
+Custom firmware (`thesada-fw`) for all Thesada nodes. It runs on the ESP32 board above the [base carrier]({{ site.baseurl }}/hardware/base-carrier.html), reads the sensors, runs the alert rules and sends the readings to the [web app]({{ site.baseurl }}/app/) or your own broker. Supports multiple ESP32 board variants with compile-time module selection. This section documents the firmware architecture, configuration, and testing.
 
 ![Sensor dashboard]({{ site.baseurl }}/assets/img/firmware/dashboard-sensors.png)
 

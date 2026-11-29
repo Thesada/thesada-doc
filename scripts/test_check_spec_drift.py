@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for check-spec-drift.py: count, sum, same, UTF-16 files and source links."""
+"""Unit tests for check-spec-drift.py: count, sum, value, same, UTF-16 files and source links."""
 
 import importlib.util
 import os
@@ -31,6 +31,7 @@ class SourceRepo(unittest.TestCase):
         (self.src / "bom.csv").write_text("No.\tQuantity\n1\t8\tC1\n2\t3\tR1\n3\t1\tU1\n")
         (self.src / "bom16.csv").write_bytes("No.\tQuantity\n1\t4\tJ1\n".encode("utf-16"))
         (self.src / "docs").mkdir()
+        (self.src / "README.md").write_text("v0.1 came back from the fab.\nv0.2 is the revision to build.\n")
         (self.src / "docs" / "render.png").write_bytes(b"\x89PNG render")
         git(["init", "-q", "-b", "main"], self.src)
         git(["add", "."], self.src)
@@ -54,9 +55,13 @@ class SourceRepo(unittest.TestCase):
             os.environ["SPEC_SRC_DIR"] = self.old_env
         self.tmp.cleanup()
 
-    def claim(self, raw):
+    def claim(self, raw, prose=None):
         fields = sd.parse_claim(raw, "t.md:1")
-        sd.check_claim(fields, "t.md:1", self.sources, self.fetched, {})
+        sd.check_claim(fields, "t.md:1", self.sources, self.fetched, {}, prose)
+
+    def commit_src(self, name, text):
+        (self.src / name).write_text(text)
+        git(["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", "y"], self.src)
 
     def links(self, text):
         return sd.check_links(text, "t.md", self.sources, self.fetched)
@@ -88,9 +93,55 @@ class CountSum(SourceRepo):
         with self.assertRaises(sd.Broken):
             self.claim(r'repo=hwx file=bom.csv match="^\d+\t" sum=3')
 
+    def test_count_zero_holds_on_no_hits(self):
+        self.claim(r'repo=hwx file=bom.csv match="^missing$" count=0')
+
+    def test_count_zero_fails_on_hits(self):
+        with self.assertRaises(sd.Fail):
+            self.claim(r'repo=hwx file=bom.csv match="^\d+\t" count=0')
+
+    def test_no_hits_without_count_fails(self):
+        with self.assertRaises(sd.Fail):
+            self.claim(r'repo=hwx file=bom.csv match="^missing$"')
+
     def test_count_not_a_number_is_broken(self):
         with self.assertRaises(sd.Broken):
             self.claim(r'repo=hwx file=bom.csv match="^\d+\t" count=three')
+
+
+class Value(SourceRepo):
+    FAB = r'repo=hwx file=README.md match="(v0\.\d) came back from the fab" value=v0.1'
+
+    def test_value_holds(self):
+        self.claim(self.FAB, prose="| v0.1 | Fabricated and assembled |")
+
+    def test_page_value_differs_fails(self):
+        with self.assertRaises(sd.Fail):
+            self.claim(self.FAB.replace("v0.1", "v0.2"), prose="v0.2 came back from the fab")
+
+    def test_source_changed_fails(self):
+        self.commit_src("README.md", "v0.2 came back from the fab.\n")
+        with self.assertRaises(sd.Fail):
+            self.claim(self.FAB, prose="v0.1 came back from the fab")
+
+    def test_prose_without_value_fails(self):
+        with self.assertRaises(sd.Fail):
+            self.claim(self.FAB, prose="The board came back from the fab")
+
+    def test_prose_is_required(self):
+        with self.assertRaises(sd.Broken):
+            self.claim(self.FAB)
+
+    def test_value_without_group_is_broken(self):
+        with self.assertRaises(sd.Broken):
+            self.claim('repo=hwx file=README.md match="came back" value=v0.1', prose="v0.1")
+
+    def test_value_without_match_is_broken(self):
+        with self.assertRaises(sd.Broken):
+            self.claim("repo=hwx file=README.md value=v0.1", prose="v0.1")
+
+    def test_prose_drops_comments(self):
+        self.assertEqual(sd.prose("a <!-- claim: value=v0.1 --> b"), "a  b")
 
 
 class Same(SourceRepo):
@@ -119,6 +170,21 @@ class Links(SourceRepo):
         self.assertEqual(checked, 1)
         self.assertEqual(len(failures), 1)
         self.assertIn("base-carrier-v0.3/BOM.csv", failures[0][1])
+
+    def test_slash_ref_resolves(self):
+        git(["checkout", "-q", "-b", "feature/carrier"], self.src)
+        text = f"[r]({WEB}/blob/feature/carrier/docs/render.png)"
+        failures, checked = self.links(text)
+        self.assertEqual((failures, checked), ([], 1))
+
+    def test_slash_ref_missing_path_fails(self):
+        git(["checkout", "-q", "-b", "feature/carrier"], self.src)
+        failures, checked = self.links(f"[r]({WEB}/blob/feature/carrier/docs/none.png)")
+        self.assertEqual((len(failures), checked), (1, 1))
+
+    def test_unknown_ref_is_broken(self):
+        with self.assertRaises(sd.Broken):
+            self.links(f"[r]({WEB}/blob/nope/docs/render.png)")
 
     def test_other_repos_are_ignored(self):
         failures, checked = self.links("[x](https://github.com/Someone/else/blob/main/nope.md)")

@@ -1,6 +1,6 @@
 ---
 title: Tutorials
-nav_order: 3
+nav_order: 8
 has_children: true
 description: "Step-by-step walkthroughs: build a Thesada module on real hardware, plus standalone ESP32 how-tos for OTA updates from a release URL and MQTT over TLS."
 ---

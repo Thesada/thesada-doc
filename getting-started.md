@@ -1,10 +1,12 @@
 ---
 title: Getting Started
-nav_order: 2
+nav_order: 7
 description: "Flash a bare ESP32-S3, set WiFi over the captive portal, and watch the device publish to MQTT - first device running in about 30 minutes."
 ---
 
 # Getting Started
+
+{% include parts.md current="start" %}
 
 Take one bare ESP32-S3 dev board from unboxed to publishing sensor data over MQTT.
 No soldering, no custom hardware - a dev board and a USB cable. Plan for about 30

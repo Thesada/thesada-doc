@@ -113,6 +113,8 @@ The scalar `pin` form still works and is treated as a single bus.
 }
 ```
 
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-ads1115/src/ADS1115Module.cpp match="addDevice\(cfg\[\"ads1115\"\]\[\"address\"\] \| 0x48," -->
+- `address: 72` (0x48) is the firmware default and fits the prototype breakout, ADDR to GND. On the [base carrier]({{ site.baseurl }}/hardware/base-carrier.html) the ADS1115 has ADDR tied to 3V3 and answers at 0x49, so set `"address": 73` there. The firmware does not detect it.
 - `line_voltage: 120` - used for power (watts) calculation. Update if your supply voltage differs.
 - `clamp_a_per_v: 30` - CT clamp ratio, amps per 1 V of output. SCT-013-030 = 30, SCT-013-005 = 5. Defaults to 30 if omitted.
 - RMS sampling: 30 samples over 2x 60Hz cycles for accurate AC current measurement

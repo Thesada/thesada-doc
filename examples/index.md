@@ -1,6 +1,6 @@
 ---
 title: Examples
-nav_order: 5
+nav_order: 9
 has_children: true
 description: "The starter modules in the firmware tree, walked through line by line: what each demonstrates, the config it needs, what it publishes."
 ---

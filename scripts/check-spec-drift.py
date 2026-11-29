@@ -21,6 +21,9 @@ Keys:
     count   optional, integer: match must hit exactly this many times
     sum     optional, integer: the first group of every match hit adds up to
             this (a BOM's quantity column)
+    value   optional, text: the first group of every match hit equals this,
+            and the page prose (outside comments) contains it. It ties a
+            value the page states, like a board revision, to the source
     same    optional, path in this repo that must be a byte copy of file
             (an image copied from the source repo)
     deployed optional, CalVer YY.0M.MICRO; every fleet channel in the repo's
@@ -67,7 +70,7 @@ CLAIM_RE = re.compile(r"<!--\s*claim:\s*(.*?)\s*-->", re.DOTALL)
 # hold spaces and equals signs.
 KV_RE = re.compile(r'(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|(\S+))')
 
-KNOWN_KEYS = {"repo", "file", "ref", "match", "absent", "count", "sum", "same", "deployed", "why"}
+KNOWN_KEYS = {"repo", "file", "ref", "match", "absent", "count", "sum", "value", "same", "deployed", "why"}
 LINK_RE = re.compile(
     r"https://(?:github\.com/([\w.-]+)/([\w.-]+)/(?:blob|tree|raw)"
     r"|raw\.githubusercontent\.com/([\w.-]+)/([\w.-]+))/([^/\s)]+)/([^\s)#?\"'<>]+)"
@@ -201,7 +204,12 @@ def claim_int(fields, key, where):
         raise Broken(f"{where}: {key} must be an integer, got {fields[key]!r}")
 
 
-def check_claim(fields, where, sources, fetched, manifests):
+def prose(text):
+    """Page text without its HTML comments, so a claim cannot back itself."""
+    return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+
+
+def check_claim(fields, where, sources, fetched, manifests, page=None):
     repo = fields["repo"]
     if repo not in sources:
         raise Broken(f"{where}: unknown repo {repo!r}, add it to spec-sources.json")
@@ -209,7 +217,7 @@ def check_claim(fields, where, sources, fetched, manifests):
     spec = sources[repo]
     ref = fields.get("ref", spec["ref"])
     path = fields["file"]
-    for key in ("count", "sum"):
+    for key in ("count", "sum", "value"):
         if key in fields and "match" not in fields:
             raise Broken(f"{where}: {key} needs a match regex")
 
@@ -232,7 +240,8 @@ def check_claim(fields, where, sources, fetched, manifests):
         except re.error as e:
             raise Broken(f"{where}: match is not a valid regex: {e}")
         hits = list(pattern.finditer(body))
-        if not hits:
+        zero_ok = "count" in fields and claim_int(fields, "count", where) == 0
+        if not hits and not zero_ok:
             raise Fail(f"{repo}@{ref}:{path} does not contain /{fields['match']}/")
         if "count" in fields:
             want = claim_int(fields, "count", where)
@@ -254,6 +263,8 @@ def check_claim(fields, where, sources, fetched, manifests):
                     f"{repo}@{ref}:{path}: /{fields['match']}/ groups add up to {total}, "
                     f"this page says {want}"
                 )
+        if "value" in fields:
+            check_value(fields, where, hits, pattern, page, f"{repo}@{ref}:{path}")
 
     if "absent" in fields:
         try:
@@ -270,6 +281,19 @@ def check_claim(fields, where, sources, fetched, manifests):
 
     if "deployed" in fields:
         check_deployed(fields, where, spec, manifests)
+
+
+def check_value(fields, where, hits, pattern, page, src):
+    want = fields["value"]
+    if pattern.groups < 1:
+        raise Broken(f"{where}: value needs a capture group in match")
+    if page is None:
+        raise Broken(f"{where}: value needs the page text")
+    seen = sorted({h.group(1) for h in hits if h.group(1) != want})
+    if seen:
+        raise Fail(f"{src} says {', '.join(seen)}, this page says {want}")
+    if want not in page:
+        raise Fail(f"{where}: the page prose does not say {want!r}")
 
 
 def calver(text, where):
@@ -341,13 +365,25 @@ def check_links(text, rel, sources, fetched):
         if (owner, repo_web) not in by_web:
             continue
         name, spec = by_web[(owner, repo_web)]
-        ref = m.group(5)
-        path = urllib.parse.unquote(m.group(6)).rstrip("/")
+        parts = (m.group(5) + "/" + m.group(6)).split("/")
         line = text[: m.start()].count("\n") + 1
         checked += 1
-        repo_dir, resolved = fetch_ref(name, spec, ref, fetched)
-        r = git(["cat-file", "-e", f"{resolved}:{path}"], cwd=repo_dir)
-        if r.returncode != 0:
+        ref = path = first_err = None
+        # Git refs may hold "/": try the shortest ref first, then longer ones.
+        for i in range(1, len(parts)):
+            cand = "/".join(parts[:i])
+            rest = urllib.parse.unquote("/".join(parts[i:])).rstrip("/")
+            try:
+                repo_dir, resolved = fetch_ref(name, spec, cand, fetched)
+            except Broken as e:
+                first_err = first_err or e
+                continue
+            ref, path = cand, rest
+            if git(["cat-file", "-e", f"{resolved}:{rest}"], cwd=repo_dir).returncode == 0:
+                break
+        else:
+            if ref is None:
+                raise first_err
             failures.append((f"{rel}:{line}", f"link to {path} does not resolve in {name}@{ref}"))
     return failures, checked
 
@@ -380,13 +416,14 @@ def main():
     for path in markdown_files():
         text = path.read_text(encoding="utf-8")
         rel = path.relative_to(ROOT)
+        page = prose(text)
         for m in CLAIM_RE.finditer(text):
             line = text[: m.start()].count("\n") + 1
             where = f"{rel}:{line}"
             checked += 1
             try:
                 fields = parse_claim(m.group(1), where)
-                check_claim(fields, where, sources, fetched, manifests)
+                check_claim(fields, where, sources, fetched, manifests, page)
             except Fail as e:
                 failures.append((where, str(e)))
             except Broken as e:
