@@ -187,13 +187,14 @@ def fetch_ref(repo, spec, ref, fetched):
         # stale, and a gate that passes on stale code is not a gate - so a
         # failed fetch must not fall through to whatever a previous run left
         # in refs/spec-drift.
-        r = git(["fetch", "--quiet", spec["url"], f"+{ref}:refs/spec-drift/{repo}/{ref}"],
+        local = f"refs/spec-drift/{repo}/{urllib.parse.quote(ref, safe='')}"
+        r = git(["fetch", "--quiet", spec["url"], f"+{ref}:{local}"],
                 cwd=repo_dir)
         if r.returncode != 0:
             raise Broken(
                 f"cannot fetch {ref!r} from {repo}: {r.stderr.strip().splitlines()[-1:]}"
             )
-        fetched[key] = f"refs/spec-drift/{repo}/{ref}"
+        fetched[key] = local
     return repo_dir, fetched[key]
 
 
@@ -289,7 +290,10 @@ def check_value(fields, where, hits, pattern, page, src):
         raise Broken(f"{where}: value needs a capture group in match")
     if page is None:
         raise Broken(f"{where}: value needs the page text")
-    seen = sorted({h.group(1) for h in hits if h.group(1) != want})
+    groups = [h.group(1) for h in hits]
+    if any(g is None for g in groups):
+        raise Fail(f"{src} matched without the capture group, so it has no value to compare with {want}")
+    seen = sorted({g for g in groups if g != want})
     if seen:
         raise Fail(f"{src} says {', '.join(seen)}, this page says {want}")
     if want not in page:

@@ -132,6 +132,12 @@ class Value(SourceRepo):
         with self.assertRaises(sd.Broken):
             self.claim(self.FAB)
 
+    def test_unmatched_group_fails_not_crashes(self):
+        self.commit_src("README.md", "v0.2 came back\n")
+        raw = r'repo=hwx file=README.md match="(v0\.1) came back|v0\.2 came back" value=v0.1'
+        with self.assertRaises(sd.Fail):
+            self.claim(raw, prose="v0.1 came back")
+
     def test_value_without_group_is_broken(self):
         with self.assertRaises(sd.Broken):
             self.claim('repo=hwx file=README.md match="came back" value=v0.1', prose="v0.1")
@@ -181,6 +187,12 @@ class Links(SourceRepo):
         git(["checkout", "-q", "-b", "feature/carrier"], self.src)
         failures, checked = self.links(f"[r]({WEB}/blob/feature/carrier/docs/none.png)")
         self.assertEqual((len(failures), checked), (1, 1))
+
+    def test_tag_and_branch_sharing_a_prefix(self):
+        git(["update-ref", "refs/tags/feature", "HEAD"], self.src)
+        git(["checkout", "-q", "-b", "feature/carrier"], self.src)
+        failures, checked = self.links(f"[r]({WEB}/blob/feature/carrier/docs/render.png)")
+        self.assertEqual((failures, checked), ([], 1))
 
     def test_unknown_ref_is_broken(self):
         with self.assertRaises(sd.Broken):

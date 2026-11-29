@@ -25,7 +25,7 @@ Equipment on a rural property fails quietly, and usually on the coldest night.
 | A well pump short cycles on a waterlogged tank, or runs dry | A worn out or burnt pump motor, found when the tap stops. A pump house below zero bursts a line |
 | An outdoor wood boiler goes out, or its circulation pump stops | The house and barn loops cool down, and in a cold snap the lines freeze |
 
-We know the last one first hand. In November 2026 our own boiler node went quiet during a site power outage: its battery ran flat and it did not start again on its own when the power came back. The app raised an offline alert, but nobody was subscribed to it, so it took three days to notice. Pairing a device now subscribes its owner to alerts by default, and the dashboard shows a banner while a place has no one to alert. Staying up on battery through a power cut is on the bench.
+We know the last one first hand. In November 2026 our own boiler node went quiet during a site power outage: its battery ran flat and it did not start again on its own when the power came back. The app raised an offline alert, but nobody was subscribed to it, so it took three days to notice. Pairing a device now subscribes its owner to alerts, but only when the tenant has no alert subscription yet. If one already covers another device, pairing adds none, so check alert coverage for each device. The dashboard shows a banner while the tenant has no one to alert. Staying up on battery through a power cut is on the bench.
 
 <!-- claim: repo=thesada-app file=pkg/service/alert_rules.go match="const AbsenceWindow = 15 \* time\.Minute" why="offline alert after 15 minutes" -->
 <!-- claim: repo=thesada-app file=pkg/service/alert_default.go match="func ensureTenantSubscriptionTx" why="default subscription on pairing" -->
@@ -53,7 +53,7 @@ The applications so far: the [outdoor wood boiler monitor]({{ site.baseurl }}/mo
 
 ## Built, running, checked
 
-Each row comes from the code, the board files or a page that shows it. Every claim on this site carries an anchor into its source repository, and on every change a check flags a claim whose source text changed.
+Each row comes from the code, the board files or a page that shows it. Claims about what the code, firmware or boards do carry an anchor into their source repository, and on every change a check flags an anchored claim whose source text changed. Statements that something is missing, like the water level row under the limits, have no anchor, so nothing flags them if that changes.
 
 ![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
 
