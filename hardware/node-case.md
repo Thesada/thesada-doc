@@ -21,11 +21,11 @@ Two cases so far, from the same model.
 
 ![The base carrier under a LILYGO T-SIM7080G-S3 inside the white case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
 
-White PLA, with the carrier and the LILYGO fitted. Brass heat-set inserts hold the lid screws, the gasket sits in its groove and a probe cable enters through a PG7 gland.
+White PLA body, with the carrier and the LILYGO fitted. Brass heat-set inserts hold the lid screws, the gasket sits in its groove and a probe cable enters through a PG7 gland.
 
 ![Teal case with its black lid resting on top and four round cable entry holes on the side]({{ site.baseurl }}/assets/img/hardware/node-case-teal.jpg)
 
-Teal PETG-CF body, empty, with a black lid resting on top and the four PG7 knockouts on the gland wall.
+Teal PETG-CF body, empty, with a black PETG lid resting on top and the four PG7 knockouts on the gland wall.
 
 ---
 
@@ -83,14 +83,16 @@ The knockouts stay shut by a 0.8 mm membrane on the inside face until you punch 
 
 | Part | Design | As printed |
 |---|---|---|
-| Body | PETG | teal PETG-CF, white PLA |
-| Lid | PETG | black on the teal case |
-| Gasket | TPU 95A, 100 % infill | |
+| Body | PETG | white PLA, teal PETG-CF |
+| Lid | PETG | PLA on the white case (not in the photo), black PETG on the teal case |
+| Gasket | TPU 95A, 100 % infill | black TPU |
 | Jack boots, caps | TPU 95A | |
 | Label insert | PLA or PETG, a second colour | |
 
 <!-- claim: repo=thesada-hw file=enclosure/node/README.md match="\| `body` \| PETG \| back on the bed, open side up \|" -->
 <!-- claim: repo=thesada-hw file=enclosure/node/README.md match="\| `gasket` \| TPU 95A \| flat \| 100 % infill \|" -->
+
+The as-printed materials come from the slicer settings of the print jobs, the colours from the photos above. The white case was printed first, in PLA. PETG is what the design specifies.
 
 The insert hole size depends on the plastic and the insert. `material` and the insert type at the top of the scad pick it from one table, and the `insert_test` coupons print the candidate holes side by side so you can check before printing a body.
 

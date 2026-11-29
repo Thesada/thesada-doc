@@ -1,13 +1,15 @@
 ---
 title: Web App
-nav_order: 6
+nav_order: 5
 has_children: true
 description: "thesada-app - the web application for managing devices: tenants, telemetry, alerts, config management, and the /api/v1 surface."
 ---
 
 # Web App
 
-The Thesada web application manages devices, tenants, telemetry, and alerts, and serves the `/api/v1` surface used by client apps. This section documents its architecture, configuration, the admin interface, deployment, and the API.
+{% include parts.md current="app" %}
+
+The Thesada web application is where the readings from the [firmware]({{ site.baseurl }}/firmware/) land. It manages devices, tenants, telemetry, and alerts, sends the alerts by email, Telegram or webhook, raises an offline alert when a node goes quiet, and serves the `/api/v1` surface used by client apps. This section documents its architecture, configuration, the admin interface, deployment, and the API.
 
 ---
 

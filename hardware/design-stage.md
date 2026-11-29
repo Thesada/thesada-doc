@@ -7,7 +7,7 @@ description: "Thesada boards that exist only as designs and were never built: th
 
 # Design stage
 
-**None of the boards on this page has been built.** They are designs at different stages, kept for where the hardware is going. Their files are not in the [public repository](https://github.com/Thesada/thesada-hw). The board that exists is the [base carrier v0.2]({{ site.baseurl }}/hardware/base-carrier.html).
+**None of the boards on this page has been built.** They are designs at different stages, kept for where the hardware is going. Their files are not in the [public repository](https://github.com/Thesada/thesada-hw). The board that exists is the [base carrier]({{ site.baseurl }}/hardware/base-carrier.html) v0.1.
 
 ---
 
@@ -15,7 +15,7 @@ description: "Thesada boards that exist only as designs and were never built: th
 
 <span class="label label-red">Not built</span> <span class="label label-yellow">Superseded</span>
 
-The June 2026 revision of the carrier, kept for history. It was larger than the board that got made: 4 CT channels on 2x ADS1115, LoRa on the 1-Wire sheet and 16-pin headers only. The [base carrier v0.2]({{ site.baseurl }}/hardware/base-carrier.html) replaced it with 2 CT channels, one ADS1115, no LoRa and sockets for both the LILYGO and the Freenove.
+The June 2026 revision of the carrier, kept for history. It was larger than the board that got made: 4 CT channels on 2x ADS1115, LoRa on the 1-Wire sheet and 16-pin headers only. The [base carrier]({{ site.baseurl }}/hardware/base-carrier.html) replaced it with 2 CT channels, one ADS1115, no LoRa and sockets for both the LILYGO and the Freenove.
 
 ---
 

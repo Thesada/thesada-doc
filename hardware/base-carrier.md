@@ -1,16 +1,18 @@
 ---
-title: Base carrier v0.2
+title: Base carrier
 parent: Hardware
 nav_order: 1
-description: "The Thesada base carrier v0.2: a shield with two CT inputs, an ADS1115, a protected 1-Wire bus and an onboard DS18B20 for a LILYGO T-SIM7080G-S3 or a Freenove ESP32-S3. BOM, connectors, pinout and fabrication files."
+description: "The Thesada base carrier, fabricated as v0.1, files for v0.2: a shield with two CT inputs, an ADS1115, a protected 1-Wire bus and an onboard DS18B20 for a LILYGO T-SIM7080G-S3 or a Freenove ESP32-S3. BOM, connectors, pinout and fabrication files."
 ---
 
-# Base carrier v0.2
+# Base carrier
 
-**Built and running.** A shield that carries the sensor front end and plugs onto an off-the-shelf ESP32 board, which supplies the MCU, Wi-Fi and, on the LILYGO, the cellular modem. It is the one board in the lineage that has been fabricated.
+**v0.1 built, v0.2 designed.** A shield that carries the sensor front end and plugs onto an off-the-shelf ESP32 board, which supplies the MCU, Wi-Fi and, on the LILYGO, the cellular modem. v0.1 is the one board in the lineage that has been fabricated. v0.2 is the next revision and has not been fabricated yet, and the files on this page are v0.2.
 
 <!-- claim: repo=thesada-hw file=README.md match="^## base carrier v0\.2$" -->
-<!-- claim: repo=thesada-hw file=README.md match="A shield that carries the sensor front end and plugs onto an off-the-shelf\nESP32 board, which supplies the MCU, WiFi and, on the LILYGO, the cellular\nmodem\. This is the board that is built and running" -->
+<!-- claim: repo=thesada-hw file=README.md match="A shield that carries the sensor front end and plugs onto an off-the-shelf\nESP32 board, which supplies the MCU, WiFi and, on the LILYGO, the cellular\nmodem\." -->
+<!-- claim: repo=thesada-hw file=README.md match="(v0\.\d) came back from the fab" value=v0.1 why="the revision that was fabricated" -->
+<!-- claim: repo=thesada-hw file=README.md match="(v0\.\d) is that fix and the revision to build" value=v0.2 why="the revision that is design only" -->
 
 ![The carrier under a LILYGO T-SIM7080G-S3 on stacking pins, inside the white printed node case]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
 
@@ -22,8 +24,8 @@ The photo shows the fabricated board, a v0.1 with D2 removed, under a LILYGO T-S
 
 | Revision | What changed |
 |---|---|
-| v0.1 | Came back from the fab, was assembled and tested. Testing found that D2, a BZT52C5V6 Zener, did not belong |
-| v0.2 | D2 removed. **The revision to build** |
+| v0.1 | Came back from the fab, was assembled and tested. Testing found that D2, a BZT52C5V6 Zener, did not belong, and it was removed by hand. The board in the photo |
+| v0.2 | D2 removed from the design. Not fabricated yet. **The revision to build** |
 
 <!-- claim: repo=thesada-hw file=README.md match="v0\.1 came back from the fab, was assembled and tested, and dropped one part\nthat did not belong \(D2\)\. v0\.2 is that fix and the revision to build\." -->
 <!-- claim: repo=thesada-hw file=base-carrier-v0.2/BOM_base-carrier-v0.2.csv absent="BZT52C5V6" -->
