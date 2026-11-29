@@ -53,7 +53,7 @@ The applications so far: the [outdoor wood boiler monitor]({{ site.baseurl }}/mo
 
 ## Built, running, checked
 
-Each row comes from the code, the board files or a page that shows it. Claims about what the code, firmware or boards do carry an anchor into their source repository, and on every change a check flags an anchored claim whose source text changed. Statements that something is missing, like the water level row under the limits, have no anchor, so nothing flags them if that changes.
+Each row comes from the code, the board files or a page that shows it. Claims about what the code, firmware or boards do carry an anchor into their source repository, and on every change a check flags an anchored claim whose source pattern no longer matches. Statements that something is missing, like the water level row under the limits, have no anchor, so nothing flags them if that changes.
 
 ![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
 
