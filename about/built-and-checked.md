@@ -9,7 +9,7 @@ description: "What runs today and where to check it: our own boiler, a fabricate
 
 {% include parts.md current="about" %}
 
-Each row comes from the code, the board files or a page that shows it. Claims about what the code, firmware or boards do carry an anchor into their source repository, and on every change a check flags an anchored claim whose source pattern no longer matches. Statements that something is missing, like the water level row under [what it does not do yet]({{ site.baseurl }}/about/limits.html), have no anchor, so nothing flags them if that changes.
+Each row comes from the code, the board files or a page that shows it. Claims about what the code, firmware or boards do carry an anchor into their source repository, and on every docs pull request and every push to main a check flags an anchored claim whose source pattern no longer matches. Statements that something is missing, like the water level row under [what it does not do yet]({{ site.baseurl }}/about/limits.html), have no anchor, so nothing flags them if that changes.
 
 | | Where to check |
 |---|---|

@@ -168,7 +168,7 @@ Request bodies are capped at 4096 bytes. The client IP is taken from `X-Forwarde
 { "challenge": "<64 hex chars>", "expires_in": 300 }
 ```
 
-Any well-formed `device_id` and `pubkey` get a challenge, always, whatever state the enrollment is in - refusing here would answer the one question this surface must not answer, which ids are real. Re-announcing is expected and replaces the outstanding challenge, so an old one cannot be answered later. The server stores the claim token the device sends. It accepts a changed token on re-announce only until the enrollment is verified. After that the stored token stands and the change is ignored silently. Shipped firmware always sends the same seeded claim code.
+Any well-formed `device_id` and `pubkey` get a challenge, always, whatever state the enrollment is in - refusing here would answer the one question this surface must not answer, which ids are real. Re-announcing is expected and replaces the outstanding challenge, so an old one cannot be answered later. The server stores the claim token the device sends. It accepts a changed token on re-announce only until the enrollment is verified. After that the stored token stands and the change is ignored silently. Firmware with the enroll client (release 26.11.6 and later) sends the same seeded claim code on every announce.
 
 **POST /devices/enroll/verify** - body `{ "device_id": ..., "pubkey": ..., "signature": ... }`. `signature` is the Ed25519 signature over the challenge bytes, hex-encoded. Returns `{ "status": "verified" }`.
 

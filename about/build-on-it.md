@@ -9,7 +9,7 @@ description: "The firmware is a modular ESP32 framework. Where to start building
 
 {% include parts.md current="about" %}
 
-The firmware is a modular ESP32 framework, and the boiler monitor is one module on it. OTA with rollback, telemetry, runtime config, MQTT over TLS, cellular fallback, a remote shell and a Lua runtime come with the core, so a new product is a module rather than a fork.
+The firmware is a modular ESP32 framework, and the boiler monitor is one module on it. OTA with rollback, telemetry, runtime config, MQTT over TLS and a remote shell come with the core. Cellular fallback and the Lua runtime are options that depend on the board and the build. A new product is a module rather than a fork.
 
 - [Getting started]({{ site.baseurl }}/getting-started.html) - flash a board and publish in 30 minutes
 - [Build your first module]({{ site.baseurl }}/tutorials/first-module.html) - a sensor of your own, on MQTT, with a Lua rule reacting to it
