@@ -1,5 +1,5 @@
 ---
-title: Provisioning
+title: Web App Provisioning
 parent: Web App
 nav_order: 6
 description: "Bringing a tenant and its devices online: creating a tenant, issuing MQTT credentials, and the device pairing flow."
@@ -49,7 +49,7 @@ The device's half of it rests on the identity it mints on first boot: a `device_
 
 ### Enrollment flow
 
-The app half of this flow is live. The device half - the firmware enrollment client and the setup portal that shows the claim QR and claim code - is the next firmware milestone; until it ships, devices are provisioned through the operator pair flow above.
+The app half of this flow is live. The device half - the firmware enrollment client and the setup portal that shows the claim link - is the next firmware milestone; until it ships, devices are provisioned through the operator pair flow above.
 
 | # | Step | Actor | Endpoint or route |
 |---|---|---|---|
@@ -68,7 +68,7 @@ The claim token and the signature answer different questions, and the flow needs
 | Credential | Proves | Failure without it |
 |---|---|---|
 | Ed25519 signature over the challenge | the caller holds the device's private key | a photographed QR would be enough to claim a device off a shelf |
-| Claim token from the device's own setup page | the claimer has physical access to the hardware | any signed-in user could claim any device the moment they guess its id |
+| Claim code from the device sticker or the claim link | the claimer saw the sticker or received the link | any signed-in user could claim any device the moment they guess its id |
 
 The challenge is single-use and expires after five minutes, and it is consumed whether or not the signature verifies, so a failed attempt burns the nonce rather than leaving it grindable.
 
@@ -95,9 +95,11 @@ Multiple rows per `device_id` are therefore expected rather than a fault, bounde
 | Field | Source |
 |---|---|
 | Device ID | the device's setup portal (planned - see the note under Enrollment flow), e.g. `thesada-0123456789ab` |
-| Claim code | the same portal. It rotates per portal session, so a rejected code means reload the device page and use the new one |
+| Claim code | the code is on the sticker and in the claim link. It is a bearer secret, so keep it private. It is seeded once at flash time and the device never changes it. A rejected code means a typo, another unit's code, or an enrollment pruned after 24 hours, in which case the device must announce again |
 
-It is **not** a browsable list of unclaimed devices, and that is a security decision rather than a UI preference. Enrollments have no tenant until they are claimed, so any list of them is inherently cross-tenant: showing one would let any signed-in user claim any device on the deployment the moment they know its id, and ids are guessable from a neighbouring unit. The authorization model cannot express the rule that would be wanted either, since an action is either super-admin-only or open to everyone. Requiring the claim token from the device's own setup page makes physical possession the authorization, which is the property that matters and the only one available.
+<!-- claim: repo=thesada-app ref=dev file=pkg/service/enrollment_policy.go match="const EnrollmentTTL = 24 \* time\.Hour" why="unclaimed rows are pruned after 24 hours" -->
+
+It is **not** a browsable list of unclaimed devices, and that is a security decision rather than a UI preference. Enrollments have no tenant until they are claimed, so any list of them is inherently cross-tenant: showing one would let any signed-in user claim any device on the deployment the moment they know its id, and ids are guessable from a neighbouring unit. The authorization model cannot express the rule that would be wanted either, since an action is either super-admin-only or open to everyone. Requiring the claim token from the device's own setup page keeps the claim to someone who holds that code. The code is a bearer secret, so anyone who sees the sticker or the link can claim the device.
 
 Claims are capped per user per hour (`THESADA_DEVICE_CLAIM_MAX_PER_HOUR`, default 5). An unknown device id and a wrong claim token return the same message, so the form cannot be used to confirm that a device id exists. A device that has not finished proving possession yet is refused with a "try again shortly" message rather than being bound to hardware that may not be the unit on the label.
 
@@ -204,6 +206,12 @@ The reverse proxy routes to the matching Mosquitto listener by port; the broker 
 ## First connection after pairing
 
 On the post-restart boot the firmware reads `config.json` (port 8884) and the NVS cert, then connects to the mTLS listener with the pushed client cert and key. The broker maps the TLS CN to the dynsec username (`thesada-<tenant>-<device-id>`); that client carries the pre-provisioned role, which supplies the ACLs. No password is exchanged.
+
+## Alerts after pairing
+
+<!-- claim: repo=thesada-app file=pkg/service/alert_default.go match="func ensureTenantSubscriptionTx" why="default subscription on pairing" -->
+<!-- claim: repo=thesada-app file=pkg/web/templates/layout.html match="Nobody gets alerts for this tenant\." why="banner while nobody is subscribed" -->
+Pairing a device subscribes its owner to alerts, but only when the tenant has no alert subscription yet. If a subscription already covers another device, pairing adds none, so check the alert coverage for each device you pair. The Devices and Alerts pages show a banner while the tenant has no one to alert. See [Architecture]({{ site.baseurl }}/app/architecture.html) for who gets the default subscription.
 
 ## Revoking a pair
 

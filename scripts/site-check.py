@@ -6,7 +6,7 @@ usage: site-check.py <site-dir> --base https://example.org [--skip GLOB ...]
 Every HTML page needs a lang, title, meta description, canonical under --base,
 og:title and og:image, and valid JSON-LD if it has any. sitemap.xml and
 robots.txt must exist, robots must not block the site, and every sitemap URL
-must resolve to a built file. Internal links and assets must resolve too.
+must resolve to a built file and carry a <lastmod>. Every <title> is unique. Internal links and assets must resolve too.
 Pages marked noindex, meta refreshes and --skip globs only get the link check.
 Exit 1 lists every failure.
 """
@@ -111,6 +111,7 @@ def check(root, base, skips):
     root = os.path.abspath(root)
     base = base.rstrip("/")
     fails, pages, links = [], 0, 0
+    titles = {}
 
     for name in ("sitemap.xml", "robots.txt"):
         if not os.path.isfile(os.path.join(root, name)):
@@ -128,12 +129,18 @@ def check(root, base, skips):
     sitemap = os.path.join(root, "sitemap.xml")
     if os.path.isfile(sitemap):
         try:
-            locs = [e.text.strip() for e in ET.parse(sitemap).iter() if e.tag.endswith("loc") and e.text]
+            tree = list(ET.parse(sitemap).iter())
+            locs = [e.text.strip() for e in tree if e.tag.endswith("loc") and e.text]
         except ET.ParseError as e:
             fails.append(f"sitemap.xml: {e}")
-            locs = []
+            tree, locs = [], []
         if not locs:
             fails.append("sitemap.xml: no URLs")
+        urls = [e for e in tree if e.tag.endswith("url")]
+        for u in urls:
+            if not any(c.tag.endswith("lastmod") and (c.text or "").strip() for c in u):
+                fails.append("sitemap.xml: a <url> has no <lastmod>")
+                break
         for loc in locs:
             if not loc.startswith(base + "/"):
                 fails.append(f"sitemap.xml: {loc} is not under {base}")
@@ -163,6 +170,11 @@ def check(root, base, skips):
                 fails.append(f"{rel}: no lang on <html>")
             if not (p.title or "").strip():
                 fails.append(f"{rel}: no <title>")
+            else:
+                key = " ".join(p.title.split())
+                if key in titles:
+                    fails.append(f"{rel}: <title> {key!r} repeats {titles[key]}")
+                titles.setdefault(key, rel)
             if not p.meta.get("description"):
                 fails.append(f"{rel}: no meta description")
             if not p.canonical:

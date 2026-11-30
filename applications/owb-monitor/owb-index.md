@@ -1,6 +1,6 @@
 ---
 title: OWB Monitor
-parent: Modules
+parent: Applications
 nav_order: 2
 has_children: true
 description: "Outdoor wood boiler monitoring - supply/return temperatures, pump current, Telegram alerts."
@@ -8,7 +8,7 @@ description: "Outdoor wood boiler monitoring - supply/return temperatures, pump 
 
 # OWB Monitor
 
-{% include parts.md current="modules" %}
+{% include parts.md current="applications" %}
 
 A hydronic woodboiler monitoring node built on the LILYGO T-SIM7080-S3 and four DS18B20 temperature sensors. Monitors supply and return temperatures on two loops, pump current draw on each loop, and sends alerts via Telegram and Home Assistant.
 
@@ -68,4 +68,4 @@ Cable glands (PG7 for temperature sensor wires, PG9 for current clamps) keep the
 - Supply/return delta below 5C - possible flow or pump issue
 - Pump current close to zero during heating hours - pump failure
 
-{% include parts.md current="modules" cta=true %}
+{% include parts.md current="applications" cta=true %}

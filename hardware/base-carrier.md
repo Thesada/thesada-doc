@@ -156,7 +156,7 @@ The sensor pins are runtime config, not build flags. What the carrier needs in `
 <!-- claim: repo=thesada-fw file=platformio.ini match="^\[env:esp32-s3-carrier\]$" -->
 <!-- claim: repo=thesada-fw file=src/thesada_config.h match="#ifdef BOARD_S3_CARRIER\n  #undef ENABLE_CELLULAR\n  #undef ENABLE_PMU\n  #undef ENABLE_BATTERY\n  #undef ENABLE_SD" -->
 
-See [Firmware Config]({{ site.baseurl }}/modules/owb-monitor/owb-firmware-config.html) for the full `ads1115` and `temperature` blocks.
+See [Firmware Config]({{ site.baseurl }}/applications/owb-monitor/owb-firmware-config.html) for the full `ads1115` and `temperature` blocks.
 
 ---
 

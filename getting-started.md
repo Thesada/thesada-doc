@@ -243,5 +243,5 @@ You now have a device that boots, connects, and publishes. From here:
   over-MQTT paths for configuring a device.
 - [Config Management]({{ site.baseurl }}/firmware/config.html) - the full `config.json`
   schema.
-- [Modules]({{ site.baseurl }}/modules/) - what each hardware module does and how to
+- [Applications]({{ site.baseurl }}/applications/) - what each application does and how to
   enable it.

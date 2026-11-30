@@ -1,0 +1,10 @@
+{%- if site.footer_content -%}
+  <p class="text-small mb-0">{{ site.footer_content }}</p>
+{%- endif -%}
+{%- if content contains 'language-mermaid' %}
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@{{ site.mermaid_version }}/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({});
+  mermaid.run({ querySelector: '.language-mermaid' });
+</script>
+{%- endif %}

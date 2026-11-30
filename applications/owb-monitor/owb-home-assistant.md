@@ -1,5 +1,5 @@
 ---
-title: Home Assistant
+title: OWB Home Assistant
 parent: OWB Monitor
 grand_parent: Modules
 nav_order: 4
