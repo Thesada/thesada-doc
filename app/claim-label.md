@@ -40,13 +40,13 @@ Once the app release that carries it ships, a logged-out scan keeps both values 
 | `claim.png` | the link as a QR code, when the `qrcode` module is installed |
 
 <!-- claim: repo=thesada-fw ref=dev file=scripts/flash-provision.sh match="never rotates" -->
-The claim code is seeded over serial and never rotates on the device, so a printed label stays valid. Re-running with `--force` rotates it and the label must be reprinted. A device that is claimed again, such as a bench unit, gets a fresh label the same way.
+The firmware never changes the claim code, so a printed label stays valid. Re-running `flash-provision` with `--force` seeds a new one and the label must be reprinted. A device that is claimed again, such as a bench unit, gets a fresh label the same way.
 
 The link carries the claim code. Treat the label like the unit: whoever holds it can claim the device, and that is the intended proof of possession.
 
 ## QR code
 
-Print the link from `claim-link.txt` as a QR code with error correction level M. At that level the link fits a version 5 symbol or smaller. A 4 mm module is easy to scan on a 76 x 51 mm label.
+Print the link from `claim-link.txt` as a QR code with error correction level M. At that level the link fits a version 5 symbol or smaller. A version 5 symbol is 45 modules wide with its quiet zone, so a 1.5 mm module (68 mm) fits a 76 x 51 mm label.
 
 ```
 qrencode -l M -o claim.png < claim-link.txt

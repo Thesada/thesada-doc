@@ -158,13 +158,17 @@ Rate limits, spent before anything else is judged:
 
 Request bodies are capped at 4096 bytes. The client IP is taken from `X-Forwarded-For` only when the peer is inside `THESADA_TRUSTED_PROXIES`, otherwise from the connection itself.
 
-**POST /devices/enroll** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. `pubkey` is the device's Ed25519 public key as lowercase hex; `claim_token` is the plaintext claim token (the device's setup portal will surface it once the firmware enrollment client ships - the endpoints on this page are live today). Returns a fresh challenge to sign:
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Enroll.cpp match="enroll\.claim_code" why="device sends the seeded code" -->
+<!-- claim: repo=thesada-app ref=dev file=pkg/service/enrollment_policy.go match="func ClaimTokenFrozen" -->
+<!-- claim: repo=thesada-app ref=dev file=pkg/service/enrollment.go match="verified_at IS NULL THEN EXCLUDED\.claim_token_hash" -->
+
+**POST /devices/enroll** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. `pubkey` is the device's Ed25519 public key as lowercase hex; `claim_token` is the plaintext claim token (the code is on the sticker and in the claim link). Returns a fresh challenge to sign:
 
 ```json
 { "challenge": "<64 hex chars>", "expires_in": 300 }
 ```
 
-Any well-formed `device_id` and `pubkey` get a challenge, always, whatever state the enrollment is in - refusing here would answer the one question this surface must not answer, which ids are real. Re-announcing is expected and replaces the outstanding challenge, so an old one cannot be answered later. The claim token may rotate on re-announce, but only until the enrollment is verified; after that the stored token stands and the change is ignored silently.
+Any well-formed `device_id` and `pubkey` get a challenge, always, whatever state the enrollment is in - refusing here would answer the one question this surface must not answer, which ids are real. Re-announcing is expected and replaces the outstanding challenge, so an old one cannot be answered later. The server stores the claim token the device sends. It accepts a changed token on re-announce only until the enrollment is verified. After that the stored token stands and the change is ignored silently. Shipped firmware always sends the same seeded claim code.
 
 **POST /devices/enroll/verify** - body `{ "device_id": ..., "pubkey": ..., "signature": ... }`. `signature` is the Ed25519 signature over the challenge bytes, hex-encoded. Returns `{ "status": "verified" }`.
 
