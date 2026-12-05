@@ -133,7 +133,8 @@ Print the firmware version, build timestamp, and the SHA of the bundled CA cert.
 
 Reboot the device. No confirmation - issued from MQTT, the response publishes before the actual restart so the operator sees a clean acknowledgement.
 
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="out\(\"Restarting...\"\);\n  delay\(100\);\n  OTAUpdate::plannedRestart\(\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="out\(\"Restarting...\"\);\n.*\n  MQTTClient::scheduleReboot\(\"restart\"\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="mqtt.deferred_reboot reason=%s\", s_reboot.reason\);\n  delay\(100\);\n  OTAUpdate::plannedRestart\(\);" -->
 On a confirmed image this restart does not count toward the OTA crash streak, and the next boot logs `ota.crash_streak_held reason=planned_restart`. On a pending image it counts. See [Rollback and the crash streak]({{ site.baseurl }}/firmware/architecture/connectivity.html#rollback-and-the-crash-streak).
 
 ### heap

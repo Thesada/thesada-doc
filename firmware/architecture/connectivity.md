@@ -154,7 +154,8 @@ A new image boots pending. It is marked valid after the first MQTT session of th
 Every boot updates a crash streak, NVS namespace `boot` key `crash_n`, and the `boot.reset_info` line logs it as `crash_streak=`. At three, `setup` leaves the running image before the serial wait and before MQTT can confirm it. The health gate never confirms a pending image at the limit. The one exception is a pending image with no rollback target: the guard confirms it, so the bootloader cannot boot the slot just refused ([At the limit](#at-the-limit)).
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/ota_health_policy.h match="planned == OTA_PLANNED_OPERATOR \|\| \(planned == OTA_PLANNED_BROKER && proven\)" -->
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="out\(\"Restarting...\"\);\n  delay\(100\);\n  OTAUpdate::plannedRestart\(\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="out\(\"Restarting...\"\);\n.*\n  MQTTClient::scheduleReboot\(\"restart\"\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="mqtt.deferred_reboot reason=%s\", s_reboot.reason\);\n  delay\(100\);\n  OTAUpdate::plannedRestart\(\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="OTAUpdate::brokerRestart\(\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="bool confirmed = planned != OTA_PLANNED_NONE && runningImageConfirmed\(\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.phase_change from=apply to=reboot version=%s\", remoteVersion.c_str\(\)\);\n    delay\(500\);\n    plannedRestart\(\);" -->

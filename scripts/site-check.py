@@ -11,7 +11,8 @@ must resolve to a built file and carry a <lastmod>. Every <title> is unique. Int
 A built search index must load on first use, not on every page.
 With --publisher every page needs an Organization JSON-LD node with @id and
 sameAs. Every such node on the site must agree on @id, name and sameAs and
-carry no alternateName.
+carry no alternateName, and every "publisher" value must carry that @id.
+Without --publisher none of the publisher rules run.
 With --max-image-kb every image on an --image-page page, srcset candidates
 included, must be N KB or smaller.
 Pages marked noindex, meta refreshes and --skip globs only get the link check.
@@ -32,6 +33,25 @@ LINK_ATTRS = {"a": "href", "link": "href", "img": "src", "script": "src", "sourc
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 SEARCH_INDEX, THEME_JS = "assets/js/search-data.json", "assets/js/just-the-docs.js"
 THEME_OPEN = "request.open('GET', '/" + SEARCH_INDEX + "'"
+
+
+def parses(ld):
+    try:
+        json.loads(ld)
+        return True
+    except ValueError:
+        return False
+
+
+def publisher_refs(node):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "publisher" and isinstance(v, dict):
+                yield v
+            yield from publisher_refs(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from publisher_refs(v)
 
 
 def publisher_nodes(lds):
@@ -245,9 +265,13 @@ def check(root, base, skips, publisher=False, image_pages=(), max_image_kb=None)
                     json.loads(ld)
                 except ValueError as e:
                     fails.append(f"{rel}: JSON-LD does not parse: {e}")
-            nodes = publisher_nodes(p.ld)
+            nodes = publisher_nodes(p.ld) if publisher else []
             if publisher and not nodes:
                 fails.append(f"{rel}: no publisher JSON-LD (Organization with @id and sameAs)")
+            ids = {n["@id"] for n in nodes}
+            for ref in publisher_refs([json.loads(x) for x in p.ld if parses(x)]) if publisher else ():
+                if ref.get("@id") not in ids:
+                    fails.append(f"{rel}: a publisher reference has no @id of the page's Organization")
             for n in nodes:
                 if "alternateName" in n:
                     fails.append(f"{rel}: publisher has alternateName, one brand spelling")
