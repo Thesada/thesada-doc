@@ -1,0 +1,12 @@
+{%- assign pub = site.data.publisher -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": {{ pub.id | jsonify }},
+  "name": {{ pub.name | jsonify }},
+  "legalName": {{ pub.legal_name | jsonify }},
+  "url": {{ pub.url | jsonify }},
+  "sameAs": {{ pub.same_as | jsonify }}
+}
+</script>

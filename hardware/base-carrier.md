@@ -14,7 +14,7 @@ description: "The Thesada base carrier, fabricated as v0.1, files for v0.2: a sh
 <!-- claim: repo=thesada-hw file=README.md match="(v0\.\d) came back from the fab" value=v0.1 why="the revision that was fabricated" -->
 <!-- claim: repo=thesada-hw file=README.md match="(v0\.\d) is that fix and the revision to build" value=v0.2 why="the revision that is design only" -->
 
-![The carrier under a LILYGO T-SIM7080G-S3 on stacking pins, inside the white printed node case]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
+![The carrier under a LILYGO T-SIM7080G-S3 on stacking pins, inside the white printed node case]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.webp)
 
 The photo shows the fabricated board, a v0.1 with D2 removed, under a LILYGO T-SIM7080G-S3 in the [node case]({{ site.baseurl }}/hardware/node-case.html).
 
