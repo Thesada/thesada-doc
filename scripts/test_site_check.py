@@ -124,6 +124,19 @@ class Publisher(unittest.TestCase):
     def test_without_flag_no_publisher_is_fine(self):
         self.assertEqual(self.site({"a": ""}, publisher=False), [])
 
+    def test_without_flag_no_publisher_rule_runs(self):
+        other = dict(ORG, sameAs=["https://b.test/"], alternateName=["Org Two"])
+        self.assertEqual(self.site({"a": ld(ORG), "b": ld(other)}, publisher=False), [])
+
+    def test_publisher_ref_without_id_fails(self):
+        art = {"@context": "https://schema.org", "@type": "WebPage", "publisher": {"@type": "Organization", "name": "Org"}}
+        fails = self.site({"a": ld(ORG) + ld(art)})
+        self.assertEqual(fails, ["a.html: a publisher reference has no @id of the page's Organization"])
+
+    def test_publisher_ref_with_id_passes(self):
+        art = {"@context": "https://schema.org", "@type": "WebPage", "publisher": {"@id": ORG["@id"], "@type": "Organization"}}
+        self.assertEqual(self.site({"a": ld(ORG) + ld(art)}), [])
+
 
 class ImageBudget(unittest.TestCase):
     def setUp(self):

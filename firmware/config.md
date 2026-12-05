@@ -168,8 +168,8 @@ Two things to know before setting it:
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="HTTP_SURFACE_FILE_WRITE,   // POST and DELETE /api/file" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="if \(s == HTTP_SURFACE_CONFIG_PUSH \|\| s == HTTP_SURFACE_OTA\) return true;" -->
 - **Every narrowing mode also closes the HTTP command surface.** `POST /api/cmd`, the `/ws/serial` terminal and the file writes, `POST` and `DELETE /api/file`, reach the same shell and file commands as the other two transports, and they are the broadest of the three. Only a value that resolves to `full` keeps them, see the next point. A closed route answers `403`. `POST /api/config` and the `/ota` upload stay open in every mode.
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="return shellModeResolve\(shellModeKeyPresent\(\),\n\s+v\.is<const char\*>\(\) \? v\.as<const char\*>\(\) : nullptr\);" -->
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="An explicit .mode.: null is present" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="return shellModeResolve\(present, v\.is<const char\*>\(\) \? v\.as<const char\*>\(\) : nullptr\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="\{ present = true; break; \}" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="if \(!keyPresent\) return SHELL_MODE_FULL;\n  if \(!stringValue\) return SHELL_MODE_OFF;" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="if \(!s\) return SHELL_MODE_FULL;\n  if \(strcmp\(s, \"full\"\) == 0\)" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/shell_mode_policy.h match="if \(strcmp\(s, \"mqtt-only\"\) == 0\)   return SHELL_MODE_MQTT_ONLY;\n  return SHELL_MODE_OFF;" -->
@@ -195,7 +195,8 @@ With the MQTT CLI closed, the CLI config path goes with it - config changes norm
 | `web.enabled: true` | `POST /api/config` - auth-gated, and deliberately **not** covered by `shell.mode`, because pushing config is not running a command |
 | `web.enabled: false` | serial (in `serial-only`), `<prefix>/cmd/config` on a verified TLS session, otherwise a reflash or an OTA |
 
-So a headless device keeps a way in through `cmd/config` even with the web module off, as long as the MQTT session checked the broker certificate. `shell.mode: off` plus `web.enabled: false` plus an unverified MQTT session is the combination that leaves only serial, reflash and the periodic OTA poll. The mode is read once at boot, so a change takes effect on restart. A `cmd/config` push of keys other than the connection-critical mqtt ones also waits for that restart.
+So a headless device keeps a way in through `cmd/config` even with the web module off, as long as the MQTT session checked the broker certificate. `shell.mode: off` plus `web.enabled: false` plus an unverified MQTT session is the combination that leaves only serial, reflash and the periodic OTA poll. <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="if \(!Config::onChange\(shellModeRefresh\)\)" -->
+The mode is resolved again on every config change, so a `config.set`, a `config.reload` or a `cmd/config` push applies it at once, without a restart. Other keys a `cmd/config` push changes, apart from the connection-critical mqtt ones, still wait for a restart.
 
 > **Upgrading from a firmware build before module gating**: optional modules used to run whenever they were compiled in and their section was present. They now require `"enabled": true`. Before flashing, add the key to every optional section a device actively uses (commonly `web` for the dashboard, plus whatever sensors it carries), or that module will go silent after the update. Core sections need no change.
 
