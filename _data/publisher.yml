@@ -1,0 +1,13 @@
+# The one publisher entity behind every site. Kept equal with the other sites' copy.
+id: https://hit-con.ca/#org
+name: Hit-Con
+legal_name: Humpf IT Consulting
+url: https://hit-con.ca/
+same_as:
+  - https://thesada.io/
+  - https://foothillsbuilds.com/
+  - https://sends.hit-con.ca/
+  - https://github.com/dhumpf
+  - https://github.com/Thesada
+  - https://www.youtube.com/@FoothillsBuilds
+  - https://www.instagram.com/foothillsbuilds

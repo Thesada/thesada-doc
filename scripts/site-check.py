@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """SEO and link gate over a built static site. Stdlib only.
 
-usage: site-check.py <site-dir> --base https://example.org [--skip GLOB ...]
+usage: site-check.py <site-dir> --base https://example.org [--skip GLOB ...] [--publisher]
+                     [--image-page GLOB ... --max-image-kb N]
 
 Every HTML page needs a lang, title, meta description, canonical under --base,
 og:title and og:image, and valid JSON-LD if it has any. sitemap.xml and
 robots.txt must exist, robots must not block the site, and every sitemap URL
 must resolve to a built file and carry a <lastmod>. Every <title> is unique. Internal links and assets must resolve too.
+A built search index must load on first use, not on every page.
+With --publisher every page needs an Organization JSON-LD node with @id and
+sameAs. Every such node on the site must agree on @id, name and sameAs and
+carry no alternateName.
+With --max-image-kb every image on an --image-page page, srcset candidates
+included, must be N KB or smaller.
 Pages marked noindex, meta refreshes and --skip globs only get the link check.
 Exit 1 lists every failure.
 """
@@ -23,6 +30,26 @@ from html.parser import HTMLParser
 
 LINK_ATTRS = {"a": "href", "link": "href", "img": "src", "script": "src", "source": "src", "video": "src"}
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
+SEARCH_INDEX, THEME_JS = "assets/js/search-data.json", "assets/js/just-the-docs.js"
+THEME_OPEN = "request.open('GET', '/" + SEARCH_INDEX + "'"
+
+
+def publisher_nodes(lds):
+    out = []
+    for ld in lds:
+        try:
+            data = json.loads(ld)
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            data = data.get("@graph", [data])
+        for n in data if isinstance(data, list) else []:
+            if not isinstance(n, dict):
+                continue
+            t = n.get("@type")
+            if n.get("@id") and n.get("sameAs") and "Organization" in (t if isinstance(t, list) else [t]):
+                out.append(n)
+    return out
 
 
 class Page(HTMLParser):
@@ -33,6 +60,7 @@ class Page(HTMLParser):
         self.meta = {}
         self.canonical = None
         self.links = []
+        self.images = []
         self.ld = []
         self._in_title = self._in_ld = self._in_svg = False
         self._head_done = False
@@ -54,6 +82,10 @@ class Page(HTMLParser):
                 self.meta.setdefault(key.lower(), (a.get("content") or "").strip())
         elif tag == "script" and a.get("type") == "application/ld+json":
             self._in_ld, self._buf = True, ""
+        if tag in ("img", "source"):
+            self.images += [c.split()[0] for c in (a.get("srcset") or "").split(",") if c.strip()]
+            if tag == "img" and a.get("src"):
+                self.images.append(a["src"])
         if tag == "link" and "canonical" in (a.get("rel") or "").split():
             self.canonical = a.get("href")
         elif tag in LINK_ATTRS and a.get(LINK_ATTRS[tag]):
@@ -107,11 +139,12 @@ def site_path(root, page_file, ref, base):
     return urllib.parse.urljoin(page_dir.rstrip("/.") + "/", ref)
 
 
-def check(root, base, skips):
+def check(root, base, skips, publisher=False, image_pages=(), max_image_kb=None):
     root = os.path.abspath(root)
     base = base.rstrip("/")
     fails, pages, links = [], 0, 0
     titles = {}
+    pubs = {}
 
     for name in ("sitemap.xml", "robots.txt"):
         if not os.path.isfile(os.path.join(root, name)):
@@ -119,7 +152,9 @@ def check(root, base, skips):
     robots = os.path.join(root, "robots.txt")
     if os.path.isfile(robots):
         agent_all = False
-        for line in open(robots, encoding="utf-8"):
+        with open(robots, encoding="utf-8") as fh:
+            lines = fh.readlines()
+        for line in lines:
             k, _, v = line.partition(":")
             k, v = k.strip().lower(), v.strip()
             if k == "user-agent":
@@ -147,6 +182,17 @@ def check(root, base, skips):
             elif not resolve(root, loc[len(base):]):
                 fails.append(f"sitemap.xml: {loc} has no built page")
 
+    if os.path.isfile(os.path.join(root, SEARCH_INDEX)):
+        js = os.path.join(root, THEME_JS)
+        src = ""
+        if os.path.isfile(js):
+            with open(js, encoding="utf-8") as fh:
+                src = fh.read()
+        if THEME_OPEN not in src:
+            fails.append(f"{THEME_JS}: the theme no longer requests {SEARCH_INDEX} the way the lazy search shim expects")
+        elif "lazySearchIndex" not in src:
+            fails.append(f"{THEME_JS}: the search index loads on every page, _includes/js/custom.js is missing")
+
     for dirpath, _, files in os.walk(root):
         for f in sorted(files):
             if not f.endswith(".html"):
@@ -154,7 +200,8 @@ def check(root, base, skips):
             full = os.path.join(dirpath, f)
             rel = os.path.relpath(full, root)
             p = Page()
-            p.feed(open(full, encoding="utf-8", errors="replace").read())
+            with open(full, encoding="utf-8", errors="replace") as fh:
+                p.feed(fh.read())
             pages += 1
             for ref in p.links:
                 sp = site_path(root, full, ref, base)
@@ -163,6 +210,12 @@ def check(root, base, skips):
                 links += 1
                 if not resolve(root, sp):
                     fails.append(f"{rel}: broken link {ref}")
+            if max_image_kb is not None and any(fnmatch.fnmatch(rel, g) for g in image_pages):
+                for ref in dict.fromkeys(p.images):
+                    sp = site_path(root, full, ref, base)
+                    img_file = resolve(root, sp) if sp else None
+                    if img_file and os.path.getsize(img_file) > max_image_kb * 1024:
+                        fails.append(f"{rel}: image {sp} is {round(os.path.getsize(img_file) / 1024)} KB, budget {max_image_kb} KB")
             skipped = any(fnmatch.fnmatch(rel, g) for g in skips)
             if skipped or "noindex" in p.meta.get("robots", "") or "refresh" in p.meta:
                 continue
@@ -192,7 +245,17 @@ def check(root, base, skips):
                     json.loads(ld)
                 except ValueError as e:
                     fails.append(f"{rel}: JSON-LD does not parse: {e}")
+            nodes = publisher_nodes(p.ld)
+            if publisher and not nodes:
+                fails.append(f"{rel}: no publisher JSON-LD (Organization with @id and sameAs)")
+            for n in nodes:
+                if "alternateName" in n:
+                    fails.append(f"{rel}: publisher has alternateName, one brand spelling")
+                pubs.setdefault((n["@id"], n.get("name"), json.dumps(n["sameAs"])), rel)
 
+    if len(pubs) > 1:
+        for (pid, name, same), rel in sorted(pubs.items(), key=lambda kv: kv[1]):
+            fails.append(f"{rel}: publisher {pid} {name!r} sameAs {same} differs from another page")
     if pages == 0:
         fails.append("no HTML pages found")
     return fails, pages, links
@@ -203,8 +266,11 @@ def main():
     ap.add_argument("site")
     ap.add_argument("--base", required=True, help="canonical origin, e.g. https://example.org")
     ap.add_argument("--skip", action="append", default=[], help="glob of pages exempt from the tag checks")
+    ap.add_argument("--publisher", action="store_true", help="every indexable page needs the publisher Organization JSON-LD")
+    ap.add_argument("--image-page", action="append", default=[], help="glob of pages whose images get the byte budget")
+    ap.add_argument("--max-image-kb", type=int, help="largest image allowed on an --image-page page, in KB")
     args = ap.parse_args()
-    fails, pages, links = check(args.site, args.base, args.skip)
+    fails, pages, links = check(args.site, args.base, args.skip, args.publisher, args.image_page, args.max_image_kb)
     for f in fails:
         print(f"FAIL {f}")
     print(f"site-check: {pages} pages, {links} internal links, {len(fails)} failures")

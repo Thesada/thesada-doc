@@ -19,7 +19,7 @@ description: "The Thesada node case: a printed, gasket-sealed wall case for the 
 
 Two cases so far, from the same model.
 
-![The base carrier under a LILYGO T-SIM7080G-S3 inside the white case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
+![The base carrier under a LILYGO T-SIM7080G-S3 inside the white case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.webp)
 
 White PLA body, with the carrier and the LILYGO fitted. Brass heat-set inserts hold the lid screws, the gasket sits in its groove and a probe cable enters through a PG7 gland.
 

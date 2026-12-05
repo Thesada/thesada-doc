@@ -12,7 +12,7 @@ Thesada is a small monitoring node for farms and acreages. It watches temperatur
 
 [Get it monitored for you](https://hit-con.ca/monitoring/){: .btn .btn-primary }
 
-![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
+![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.webp){: width="800" height="534" fetchpriority="high"}
 
 ---
 
@@ -20,7 +20,7 @@ Thesada is a small monitoring node for farms and acreages. It watches temperatur
 
 Waterproof probes read water and pipe temperature. A current clamp on one wire shows if a pump or heater runs.
 
-![The boiler node laid out on a bench: the board, two blue current clamps, four temperature probes and the power supply]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-overview.png)
+![The boiler node laid out on a bench: the board, two blue current clamps, four temperature probes and the power supply]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-overview.webp){: width="800" height="600" loading="lazy"}
 
 ---
 
@@ -32,7 +32,7 @@ Telegram, email, a webhook or Home Assistant. One odd reading does not wake you.
 <!-- claim: repo=thesada-fw file=README.md match="Home Assistant auto-discovery, per sensor" -->
 <!-- claim: repo=thesada-fw file=README.md match="Sustain counters, so a single bad reading does not page you\. Cooldowns" -->
 
-![The alerts page of the Thesada web app]({{ site.baseurl }}/assets/img/app/app-alerts-light.png)
+![The alerts page of the Thesada web app]({{ site.baseurl }}/assets/img/app/app-alerts-light.png){: width="1280" height="800" loading="lazy"}
 
 ---
 
@@ -43,7 +43,7 @@ Wi-Fi where there is Wi-Fi, LTE-M cellular where there is none. If a node goes q
 <!-- claim: repo=thesada-fw file=README.md match="When none of them answer, LTE-M/NB-IoT takes over\." -->
 <!-- claim: repo=thesada-app file=pkg/service/alert_rules.go match="const AbsenceWindow = 15 \* time\.Minute" why="offline alert after 15 minutes" -->
 
-![The boiler node in its box, with the LTE antenna on the inside of the wall and cable glands on the side]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-in-enclosure.png)
+![The boiler node in its box, with the LTE antenna on the inside of the wall and cable glands on the side]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-in-enclosure.webp){: width="800" height="600" loading="lazy"}
 
 ---
 

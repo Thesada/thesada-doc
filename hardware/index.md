@@ -34,7 +34,7 @@ Only one board has been fabricated: the base carrier. Everything under [Design s
 | [Node v2]({{ site.baseurl }}/hardware/design-stage.html#node-v2) | not built, design package only | Standalone ESP32-S3 node that would replace the LILYGO |
 | [Add-on modules]({{ site.baseurl }}/hardware/design-stage.html#add-on-modules) | not built, planned | Stackable add-on boards, no schematics yet |
 
-![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.jpg)
+![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.webp)
 
 ---
 

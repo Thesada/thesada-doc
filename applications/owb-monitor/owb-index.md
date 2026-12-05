@@ -12,7 +12,7 @@ description: "Outdoor wood boiler monitoring - supply/return temperatures, pump 
 
 A hydronic woodboiler monitoring node built on the LILYGO T-SIM7080-S3 and four DS18B20 temperature sensors. Monitors supply and return temperatures on two loops, pump current draw on each loop, and sends alerts via Telegram and Home Assistant.
 
-![OWB monitor node overview]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-overview.png)
+![OWB monitor node overview]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-overview.webp)
 
 ---
 
@@ -54,7 +54,7 @@ Four DS18B20 sensors on the 1-Wire bus measure supply and return temperatures on
 
 The node sits in an IP65 junction box mounted near the boiler. The LTE antenna is stuck to the inside of the enclosure wall for cellular fallback when WiFi is unavailable.
 
-![OWB monitor in enclosure with LTE antenna]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-in-enclosure.png)
+![OWB monitor in enclosure with LTE antenna]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-in-enclosure.webp)
 
 Cable glands (PG7 for temperature sensor wires, PG9 for current clamps) keep the enclosure sealed while allowing cable entry.
 

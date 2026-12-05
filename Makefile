@@ -39,8 +39,8 @@ lint: ## Em dashes and the other style rules
 	scripts/check-style.sh
 
 .PHONY: site-check
-site-check: ## SEO tags, sitemap, robots and internal links of the built _site (run after build)
-	python3 scripts/site-check.py _site --base https://thesada.io --skip 404.html
+site-check: ## SEO tags, publisher JSON-LD, sitemap, robots, links, lazy search index and home image budget of the built _site (run after build)
+	python3 scripts/site-check.py _site --base https://thesada.io --skip 404.html --publisher --image-page index.html --max-image-kb 100
 
 .PHONY: ci
 ci: lint test build site-check ## Local CI: style, claim checks, strict Jekyll build, SEO and links
