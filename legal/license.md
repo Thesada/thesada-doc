@@ -21,15 +21,19 @@ The companion web application is licensed under the [GNU Affero General Public L
 
 The app is AGPL rather than plain GPL because it is run as a network service. AGPL section 13 obligates network operators to offer the corresponding source to users who interact with the running service.
 
-## Documentation
+Source: [github.com/Thesada/thesada-app](https://github.com/Thesada/thesada-app)
 
-All text and images on this documentation site are licensed under [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+## Hardware (thesada-hw)
+
+The hardware designs (board files, case model and print files) are licensed under the [CERN Open Hardware Licence Version 2 - Permissive (CERN-OHL-P-2.0)](https://cern.ch/cern-ohl).
+
+Source: [github.com/Thesada/thesada-hw](https://github.com/Thesada/thesada-hw)
+
+## Documentation (thesada-doc)
+
+All text and images on this documentation site are licensed under [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC-BY-NC-SA-4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 You may share and adapt the material with appropriate credit, but you may not use it for commercial purposes. Any adaptations must be shared under the same license.
-
-## Hardware (future)
-
-Hardware designs (schematics, PCB layouts) will be released under the [CERN Open Hardware License v2 - Permissive (CERN-OHL-P-2.0)](https://ohwr.org/cern_ohl_p_v2.txt) when published.
 
 ## Summary
 
@@ -37,5 +41,5 @@ Hardware designs (schematics, PCB layouts) will be released under the [CERN Open
 |:---|:---|
 | Firmware source code | GPL-3.0-only |
 | Web app source code | AGPL-3.0-only |
-| Documentation text and images | CC BY-NC-SA 4.0 |
-| Hardware designs (future) | CERN-OHL-P-2.0 |
+| Hardware designs | CERN-OHL-P-2.0 |
+| Documentation text and images | CC-BY-NC-SA-4.0 |

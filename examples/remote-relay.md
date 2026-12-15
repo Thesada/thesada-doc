@@ -7,7 +7,7 @@ description: "Starter actuator module: a GPIO flipped by relay.set on|off|toggle
 
 # remote-relay
 
-The actuator shape. A GPIO, one shell command that drives it, and a state publish after every change so nothing has to poll. `lib/thesada-mod-example-remote-relay/` on the firmware `dev` branch; ships with the next release.
+The actuator shape. A GPIO, one shell command that drives it, and a state publish after every change so nothing has to poll. `lib/thesada-mod-example-remote-relay/` in the firmware tree, released since 26.09.2.
 
 ## What it demonstrates
 

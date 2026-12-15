@@ -7,7 +7,7 @@ description: "Starter output module: one GPIO toggled on a non-blocking millis()
 
 # blink-led
 
-The periodic output shape. One GPIO, toggled on a timer, nothing published. `lib/thesada-mod-example-blink-led/` on the firmware `dev` branch; ships with the next release.
+The periodic output shape. One GPIO, toggled on a timer, nothing published. `lib/thesada-mod-example-blink-led/` in the firmware tree, released since 26.11.1.
 
 ## What it demonstrates
 

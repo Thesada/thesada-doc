@@ -9,7 +9,7 @@ description: "The starter modules in the firmware tree, walked through line by l
 
 The firmware tree carries a few modules that exist to be read rather than deployed. Each is one header and one source file, under `lib/thesada-mod-example-*/`, off in every build until you turn it on. These pages walk through them. If you want to write one from scratch instead, start with [Build your first module]({{ site.baseurl }}/tutorials/first-module.html).
 
-The modules are on the firmware `dev` branch and ship with the next release; until then, build from `dev` to try them.
+All three modules are in every firmware release since 26.11.1.
 
 | Example | Shape | Demonstrates |
 |---|---|---|

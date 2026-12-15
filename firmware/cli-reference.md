@@ -117,6 +117,7 @@ Binary protocols (`fs.write`, `fs.append`, `cert.set`) read the raw payload dire
 - [Modules](#modules) - module.list, module.status
 - [Temperature](#temperature) - temp.discover
 - [LoRa](#lora) - lora.send, lora.status, lora.listen, lora.rssi
+- [Telegram](#telegram) - telegram.test, telegram.last
 - [Lua](#lua) - lua.exec, lua.load, lua.reload
 
 ## Core
@@ -140,6 +141,13 @@ On a confirmed image this restart does not count toward the OTA crash streak, an
 ### heap
 
 Print free heap, minimum free since boot, largest free contiguous block, and free PSRAM (where present). Reads the same numbers the periodic 5-minute heap telemetry publishes.
+
+It also prints the internal pool on its own (`Main: free ... largest ...`), where TLS allocates (`TLS alloc: psram` or `internal`) and how many heap allocations failed since boot, with the caps and size of the last one. `heap --fail-test` asks for 64 MB, which always fails, to show the counter works.
+
+```
+Main: free 112168 B  largest 65524 B
+TLS alloc: psram  failed allocs: 0 (last caps 0x0 size 0 B)
+```
 
 ### uptime
 
@@ -400,7 +408,7 @@ net.http https://ota.example.com/latest/firmware.json
 net.http --insecure http://192.0.2.10/healthz   # plain HTTP / skip cert check
 ```
 
-HTTPS only by default - plain HTTP is refused unless `--insecure` is passed. The cellular path is HTTPS only. This replaces the need to walk an OTA manifest fetch by hand to test an HTTPS endpoint, and is the single HTTPS-GET command - there is no separate cellular variant, `net.http` auto-routes. The WiFi fetch runs on a dedicated task - the TLS handshake needs more stack than the shell's main-loop call path has.
+HTTPS only by default - plain HTTP is refused unless `--insecure` is passed. With `/ca.crt` on flash the WiFi fetch verifies against that file even with `--insecure`, so a host whose root is not in it fails the handshake. The cellular path is HTTPS only. This replaces the need to walk an OTA manifest fetch by hand to test an HTTPS endpoint, and is the single HTTPS-GET command - there is no separate cellular variant, `net.http` auto-routes. The WiFi fetch runs on a dedicated task - the TLS handshake needs more stack than the shell's main-loop call path has.
 
 ## OTA
 
@@ -593,6 +601,36 @@ Toggle continuous receive. `lora.listen on` arms RX; `lora.listen off` drops to 
 ### lora.rssi
 
 Instantaneous RSSI in dBm - the band noise floor / activity. Useful on the bench to confirm the RX path is live without a second peer.
+
+## Telegram
+
+From 26.12.4, on builds with the Telegram module.
+
+### telegram.test
+
+Runs one `getMe` to the Telegram API on the same TLS client and path a send uses. Sends no message. Like a send, it closes the MQTT session first unless `tls.psram` is on, so read the result after the reconnect. `--no-yield` keeps the MQTT session up, to see whether the handshake fits beside it.
+
+```text
+telegram.test
+telegram.test --no-yield
+```
+
+Replies `queued id=<n> yield=<0|1>`. Refused on a password-only MQTT session.
+
+### telegram.last
+
+Prints the result of the last `telegram.test`: `http`, `tls_err` (`-1` TCP connect failed or the handshake ran past 8 s, `-32512` handshake out of memory), the largest internal heap block and free heap before, the lowest free heap during the handshake, PSRAM free and the loop stack high-water mark.
+
+| `http` | Meaning |
+|---|---|
+| `200` | the Telegram API answered, the token is good |
+| `401`, `404` | the API answered, the token is wrong |
+| `-1` | connect or handshake failed, read `tls_err` |
+| `-2` | no status line in time |
+| `-3` | the reply was not HTTP |
+| `-4` | no bot token |
+| `-5` | WiFi down |
+| `-6` | DNS failed |
 
 ## Lua
 

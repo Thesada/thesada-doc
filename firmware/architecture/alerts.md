@@ -36,7 +36,7 @@ Alert logic lives in `/scripts/rules.lua` on LittleFS - hot-reloadable without r
 |---|---|
 | `EventBus.subscribe(event, fn)` | Subscribe to sensor events (`temperature`, `current`, `battery`) |
 | `Telegram.send(chat_id, msg)` | Send to a specific Telegram chat |
-| `Telegram.broadcast(msg[, code])` | Publish `<prefix>/alert` as `{"severity":"warn","code":code,"message":...}` at once, and queue the send to all configured `chat_ids` and the webhook. `code` defaults to `telegram`. Returns `true` once the app alert is out, `false` only for an empty message. Chat and webhook delivery is best effort, each skip is logged. For another severity, publish your own alert JSON with `MQTT.publish` and use `Telegram.send` per chat instead, and note that the webhook then gets nothing |
+| `Telegram.broadcast(msg[, code])` | Publish `<prefix>/alert` as `{"severity":"warn","code":code,"message":...}` at once, and queue the send to all configured `chat_ids` and the webhook. `code` defaults to `telegram`. Returns `true` once the app alert is out, `false` only for an empty message. Chat and webhook delivery is best effort, each skip is logged, and from 26.12.4 each queued send's result goes to `<prefix>/status/telegram` (see Delivery status below). A send refused before the queue (`queue_full`, `not_ready`) shows only in the log. For another severity, publish your own alert JSON with `MQTT.publish` and use `Telegram.send` per chat instead, and note that the webhook then gets nothing |
 | `MQTT.publish(topic, payload)` | Publish alert to MQTT |
 | `Config.get(key)` | Read config values (supports dot notation and array indices) |
 | `Node.uptime()` | Current uptime in ms (for cooldown/sustain timing) |
@@ -62,6 +62,18 @@ Object format enables per-recipient routing in Lua:
 local user1 = Config.get("telegram.chat_ids.user1")
 Telegram.send(user1, "critical alert")
 ```
+
+### Delivery status
+
+From 26.12.4. The TLS handshake to the Telegram API needs about 58 KB of internal heap, and the MQTT session holds its own. Beside it, on a board with about 63 KB free, the handshake failed with `-0x7F00` (`MBEDTLS_ERR_SSL_ALLOC_FAILED`) and no chat got the message. So each queued send closes the MQTT session first, when WiFi is up and the board has no free block of 40 KB. With `tls.psram` on (the default on boards with PSRAM) the TLS buffers sit in PSRAM, both sessions fit, and MQTT stays up through the send. MQTT reconnects right after the last queued send and republishes its full retained set, as on any connect. A burst of queued sends shares one gap. Expect a gap of a few seconds on the MQTT session per burst, up to 28 s for each chat or webhook that does not answer, with no `offline` will, since the board disconnects cleanly. On a connected session the app alert goes out before the gap. When it was queued, or held by `mqtt.send_interval_s`, it goes out after the reconnect. While an enroll check or a `net.http` call holds its own TLS session, the send waits for it, up to 60 s.
+
+| What | Where |
+|---|---|
+| Result of the last send | `<prefix>/status/telegram`, retained, see [MQTT topics](../mqtt-topics.html#prefixstatustelegram) |
+| Telegram stopped working | one crit alert, code `telegram_failed`, on the first failed send after boot or after a good one. The next good send re-arms it. A send with no chats configured changes nothing |
+| Test the path without a message | `telegram.test`, then `telegram.last`, see [CLI reference](../cli-reference.html#telegram) |
+
+There is no retry. A failed send stays failed and shows in `status/telegram`.
 
 ## Example rules.lua
 
@@ -149,7 +161,7 @@ The envelope matters: the platform keeps only JSON alerts with `severity` in `in
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.h match="char payload\[256\];" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="mqtt.queue_rejected reason=oversize" -->
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-telegram/src/TelegramModule.cpp match="alertMessageFit\(\"warn\", code, body, 256 - strlen\(crumb\)\)" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-telegram/src/TelegramModule.cpp match="alertMessageFit\(sev, code, body, 256 - strlen\(crumb\)\)" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-scriptengine/src/ScriptEngine.cpp match="if \(current.isNull\(\)\) \{\n    lua_pushnil\(L\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="cfg\[\"mqtt\"\]\[\"topic_prefix\"\] \| \"thesada/node\"" -->
 Keep the whole JSON under 256 bytes. While the device is offline a publish waits in a queue of 256-byte slots, and a longer payload is dropped there with `mqtt.queue_rejected reason=oversize`. `alert_json` cuts the message until the JSON fits and never splits a UTF-8 character, so a sensor name with an umlaut still arrives as valid JSON. `Telegram.broadcast` fits its alert into the same slot itself. `Config.get` returns `nil` for a key that is not in `config.json`, so the script falls back to `thesada/node`, the prefix the firmware uses when `mqtt.topic_prefix` is unset.

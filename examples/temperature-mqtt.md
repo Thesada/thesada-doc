@@ -7,7 +7,7 @@ description: "Starter sensor module: one DS18B20 read on a timer, published as a
 
 # temperature-mqtt
 
-The smallest sensor module in the tree. One DS18B20 probe on a 1-Wire pin, read every interval, published two ways. `lib/thesada-mod-example-temperature-mqtt/` on the firmware `dev` branch; ships with the next release.
+The smallest sensor module in the tree. One DS18B20 probe on a 1-Wire pin, read every interval, published two ways. `lib/thesada-mod-example-temperature-mqtt/` in the firmware tree, released since 26.09.2.
 
 ## What it demonstrates
 

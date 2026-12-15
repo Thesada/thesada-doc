@@ -8,6 +8,37 @@ description: "AXP2101 PMU management, battery charging config, heartbeat LED, an
 
 # ESP32-S3 Power & Sleep: AXP2101 PMU and Deep Sleep
 
+## The AXP2101 on the board
+
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="_pmu\.begin\(Wire1, AXP2101_SLAVE_ADDRESS, PMU_SDA, PMU_SCL\)" why="AXP2101_SLAVE_ADDRESS is 0x34 in XPowersLib" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="PMU_SDA = 15;\nstatic constexpr int PMU_SCL = 7;" -->
+The AXP2101 is the power chip on the LILYGO T-SIM7080-S3. It takes USB or solar in, charges the battery and feeds the board rails. The firmware talks to it over I2C at address `0x34`, on its own bus: `Wire1`, SDA on GPIO15, SCL on GPIO7.
+
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="\[.battery.\]\[.charge_ma.\]  \| 300;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="\[.battery.\]\[.charge_v.\]   \| 4\.2f;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="curIdx = XPOWERS_AXP2101_CHG_CUR_1000MA;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="volIdx = XPOWERS_AXP2101_CHG_VOL_4V4;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ups_policy.h match="PMU_SHUTDOWN_PCT = 10;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ups_policy.h match="PMU_VOFF_MV += 3000;" -->
+Every boot the firmware writes these charge settings:
+
+| Setting | Config key | Default | What the firmware does |
+|---|---|---|---|
+| Charge current | `battery.charge_ma` | 300 mA | Rounds up to the next AXP2101 step, 0 to 1000 mA |
+| Charge voltage | `battery.charge_v` | 4.2 V | Rounds up to 4.0, 4.1, 4.2, 4.35 or 4.4 V |
+| Low-battery shutdown | fixed | 10 % | The fuel gauge flags it, the firmware flushes MQTT and powers off |
+| System power-down | fixed | 3000 mV | The chip powers off when the system rail drops below this |
+
+With the defaults, the charge part of `PowerManager::begin()` comes down to this:
+
+```cpp
+Wire1.begin(15, 7);                               // SDA, SCL
+_pmu.begin(Wire1, AXP2101_SLAVE_ADDRESS, 15, 7);  // 0x34
+_pmu.enableCellbatteryCharge();
+_pmu.setChargerConstantCurr(XPOWERS_AXP2101_CHG_CUR_300MA);
+_pmu.setChargeTargetVoltage(XPOWERS_AXP2101_CHG_VOL_4V2);
+```
+
 ## Power Manager (PowerManager)
 
 `PowerManager` manages the AXP2101 PMU on every boot - VBUS power acceptance, battery charging, ADC enable. Requires `ENABLE_PMU` in config.h. Boards without an AXP2101 (bare ESP32-S3 devkits) can disable this module entirely.
