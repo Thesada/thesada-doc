@@ -31,7 +31,7 @@ public:
 
 Two things decide whether your module is in a build and whether it runs:
 
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ModuleRegistry.cpp match="\[\"enabled\"\] \| m->coreModule\(\)" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/module_gate_policy.h match="return section\[\"enabled\"\] \| core;" -->
 | Gate | Where | What it does |
 |---|---|---|
 | `ENABLE_<NAME>` | `src/thesada_config.h`, compile time | leaves the module out of the binary entirely when unset |

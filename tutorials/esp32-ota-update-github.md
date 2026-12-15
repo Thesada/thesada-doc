@@ -214,7 +214,7 @@ The build writes `build/firmware.json` next to the binary, and the release job u
 }
 ```
 
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_verify_policy.h match="return \*version && \*url && \*sha256;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_verify_policy.h match="return \*version && \*url && \*sha256 && otaVersionChars\(version\);" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_verify_policy.h match="return rPatch > lPatch;" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_verify_policy.h match="#define OTA_MANIFEST_CAP \(8u \* 1024u\)" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="Required for the cellular chunked Range path" -->
@@ -265,10 +265,10 @@ A check runs at boot before MQTT connects when WiFi is already up, then on a tim
 ### Rollback
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="extern \"C\" bool verifyRollbackLater\(\) \{" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="if \(mqttUp\) return true;\n  return uptimeMs >= OTA_HEALTH_MIN_MS;" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="if \(mqttUp\) return true;\n  if \(otherProven\) return false;\n  return uptimeMs >= OTA_HEALTH_MIN_MS;" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_MIN_MS \(5u \* 60u \* 1000u\)" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="ota.state_change from=pending to=valid reason=healthy" -->
-Thesada overrides `verifyRollbackLater()` and confirms a pending image itself: after the first MQTT session of that boot, or after five minutes of uptime, whichever comes first.
+Thesada overrides `verifyRollbackLater()` and confirms a pending image itself: after the first MQTT session of that boot, or after five minutes of uptime when the other slot holds no proven image.
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_CRASH_LIMIT 3u" -->
 <!-- claim: repo=thesada-fw file=src/main.cpp match="logBootCause\(\);\n  OTAUpdate::rollbackIfCrashLoop\(\);" -->

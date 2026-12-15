@@ -2,13 +2,13 @@
 layout: home
 title: Thesada
 nav_order: 1
-description: "Alerts on your phone when the wood boiler goes out, the well pump quits or the stock waterer freezes. Open hardware, firmware and app, running on our own boiler."
+description: "An open-source cellular monitor for the pump house, the barn and the cabin. Alerts on your phone when a pump stops or it gets cold, no Wi-Fi needed."
 ---
 
 # Know when the boiler, the pump or the waterer quits
 
 {: .home-lead }
-Thesada is a small monitoring node for farms and acreages. It watches temperatures and pumps on your equipment. When something stops, it sends an alert to your phone.
+Thesada is an open-source cellular monitor for the pump house, the barn and the cabin. It watches pump current and temperature. When something stops, it sends an alert to your phone. No Wi-Fi needed.
 
 [Get it monitored for you](https://hit-con.ca/monitoring/){: .btn .btn-primary }
 
@@ -43,11 +43,11 @@ Wi-Fi where there is Wi-Fi, LTE-M cellular where there is none. If a node goes q
 <!-- claim: repo=thesada-fw file=README.md match="When none of them answer, LTE-M/NB-IoT takes over\." -->
 <!-- claim: repo=thesada-app file=pkg/service/alert_rules.go match="const AbsenceWindow = 15 \* time\.Minute" why="offline alert after 15 minutes" -->
 
-![The boiler node in its box, with the LTE antenna on the inside of the wall and cable glands on the side]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-in-enclosure.webp){: width="800" height="600" loading="lazy"}
+![The node with the lid off, LILYGO board on the base carrier, cable glands along the top]({{ site.baseurl }}/assets/img/hardware/node-top-view.webp){: width="800" height="450" loading="lazy"}
 
 ---
 
 **More:** [The problem]({{ site.baseurl }}/about/problem.html) · [Built and checked]({{ site.baseurl }}/about/built-and-checked.html) · [What it does not do yet]({{ site.baseurl }}/about/limits.html) · [Build your own]({{ site.baseurl }}/about/build-on-it.html)
 
 {: .home-strip }
-Latest firmware: [releases on GitHub](https://github.com/Thesada/thesada-fw/releases/latest) · Open source: firmware GPL-3.0, app AGPL-3.0, hardware CERN-OHL-P-2.0, docs CC BY-NC-SA 4.0
+Latest firmware: [releases on GitHub](https://github.com/Thesada/thesada-fw/releases/latest)

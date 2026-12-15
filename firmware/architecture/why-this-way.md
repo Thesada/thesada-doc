@@ -26,7 +26,7 @@ A module is a class with `begin()`, `loop()` and `name()`, registered by one mac
 
 The alternative, one `main.cpp` that knows every sensor, is faster to write for the first board and slower for every board after it. This firmware grew out of one product and now builds three board families from one tree, and the difference between them is which directories are compiled in. That is the whole argument.
 
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/ModuleRegistry.cpp match="\[\"enabled\"\] \| m->coreModule\(\)" -->
+<!-- claim: repo=thesada-fw file=lib/thesada-core/src/module_gate_policy.h match="return section\[\"enabled\"\] \| core;" -->
 The registry also owns the activation gate: a module runs only when its `config.json` block says `"enabled": true`, unless it declares itself core. Default off is a deliberate cost. A forgotten flag means a silent sensor, but the reverse, a module you did not ask for initialising hardware you do not have, was worse.
 
 ## An event bus, not direct calls

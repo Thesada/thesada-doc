@@ -49,17 +49,17 @@ The same firmware runs on every board. A build per board picks the modules, and 
 
 | Job | How |
 |---|---|
-| Read the sensors | Temperature probes, the clamps through the carrier's ADS1115, the battery through the charger chip |
+| Read the sensors | Temperature probes, the clamps through the carrier's ADS1115, the battery through the [charger chip]({{ site.baseurl }}/firmware/architecture/power-sleep.html) |
 | Decide when to alert | Lua rules on the device, with a sustain count and a cooldown, changed without reflashing |
 | Get the readings out | MQTT over TLS on Wi-Fi, LTE-M cellular when no Wi-Fi answers |
 | Stay reachable | One shell over serial, the web dashboard, HTTP and MQTT, so a node in a far pasture can be checked and fixed remotely |
-| Update itself | Pulls a new image, checks its SHA256, falls back after three crash resets |
+| Update itself | Pulls a new image, checks its SHA256, falls back after three crash resets. The [OTA tutorial]({{ site.baseurl }}/tutorials/esp32-ota-update-github.html) builds the same in a plain sketch |
 
 <!-- claim: repo=thesada-fw file=README.md match="Lua 5\.3 on board\. Rules are hot-reloadable, so changing alert logic does not mean a reflash\." -->
 <!-- claim: repo=thesada-fw file=README.md match="35\+ commands, reachable over serial, WebSocket, HTTP and MQTT\." -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_CRASH_LIMIT 3u" -->
 
-Source: [Thesada/thesada-fw](https://github.com/Thesada/thesada-fw), GPL-3.0. More in [Firmware]({{ site.baseurl }}/firmware/), and the design decisions in [Why this way]({{ site.baseurl }}/firmware/architecture/why-this-way.html).
+Source: [Thesada/thesada-fw](https://github.com/Thesada/thesada-fw), GPL-3.0-only. More in [Firmware]({{ site.baseurl }}/firmware/), and the design decisions in [Why this way]({{ site.baseurl }}/firmware/architecture/why-this-way.html).
 
 ---
 
@@ -78,7 +78,7 @@ Source: [Thesada/thesada-fw](https://github.com/Thesada/thesada-fw), GPL-3.0. Mo
 <!-- claim: repo=thesada-app file=pkg/service/certificate.go match="CertificateService manages X\.509 client certificates for device mTLS" -->
 <!-- claim: repo=thesada-fw file=README.md match="seeds a random per-device\npassphrase and an 8-digit claim code" -->
 
-Source: [Thesada/thesada-app](https://github.com/Thesada/thesada-app), AGPL-3.0. It runs as one Go binary, so it can be self-hosted. More in [Web App]({{ site.baseurl }}/app/).
+Source: [Thesada/thesada-app](https://github.com/Thesada/thesada-app), AGPL-3.0-only. It runs as one Go binary, so it can be self-hosted. More in [Web App]({{ site.baseurl }}/app/).
 
 Already on Home Assistant? The firmware announces every sensor to it over MQTT, no app needed. See [OWB Home Assistant]({{ site.baseurl }}/applications/owb-monitor/owb-home-assistant.html).
 
@@ -107,8 +107,8 @@ Each claim about the code on this site carries an anchor into the source reposit
 | Repository | What | Licence |
 |---|---|---|
 | [thesada-hw](https://github.com/Thesada/thesada-hw) | Base carrier board files, node case model and prints | CERN-OHL-P-2.0 |
-| [thesada-fw](https://github.com/Thesada/thesada-fw) | ESP32 firmware | GPL-3.0 |
-| [thesada-app](https://github.com/Thesada/thesada-app) | Web app and API | AGPL-3.0 |
-| [thesada-doc](https://github.com/Thesada/thesada-doc) | This site | CC BY-NC-SA 4.0 |
+| [thesada-fw](https://github.com/Thesada/thesada-fw) | ESP32 firmware | GPL-3.0-only |
+| [thesada-app](https://github.com/Thesada/thesada-app) | Web app and API | AGPL-3.0-only |
+| [thesada-doc](https://github.com/Thesada/thesada-doc) | This site | CC-BY-NC-SA-4.0 |
 
 {% include parts.md current="overview" cta=true %}

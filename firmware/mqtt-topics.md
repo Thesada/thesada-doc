@@ -34,6 +34,7 @@ In every section below, `<prefix>` stands for whatever this device's prefix is.
 | `<prefix>/sensor/<kind>/<name>` | publish | no | 0 | Per sensor read interval |
 | `<prefix>/alert` | publish | no | 0 | Per fired alert |
 | `<prefix>/status/ota` | publish | no | 0 | OTA progress / outcome |
+| `<prefix>/status/telegram` | publish | yes | 0 | After each Telegram send, from 26.12.4 |
 | `<prefix>/cellular/active` | publish | no | 0 | Cellular fallback toggled on |
 | `<prefix>/cellular/rssi` | publish | no | 0 | Periodic during cellular session |
 | `<prefix>/cli/<command>` | subscribe | no | 0 | Operator CLI invocation |
@@ -81,7 +82,7 @@ Hashing the on-disk file (not the re-serialised in-memory object) keeps the valu
 
 ### `<prefix>/info/retained_topics`
 
-Retained JSON array listing every topic this device currently retains on the broker. Built fresh on each connect; debounce-republished if a module retains a new topic after the initial connect.
+Retained JSON array listing every topic this device currently retains on the broker. Built fresh on each connect and debounce-republished if a module retains a new topic after the initial connect.
 
 ```json
 [
@@ -115,6 +116,12 @@ The point: when a device is decommissioned, the retained payloads it owns persis
 | `<prefix>/sensor/heap/min_free` | (singleton) | `89012` |
 | `<prefix>/sensor/heap/max_alloc_block` | (singleton) | `38400` |
 | `<prefix>/sensor/heap/psram_free` | (singleton, PSRAM boards) | `4194304` |
+| `<prefix>/sensor/heap/main_free` | (singleton) | `112168` |
+| `<prefix>/sensor/heap/main_max_block` | (singleton) | `65524` |
+| `<prefix>/sensor/heap/psram_max_block` | (singleton, PSRAM boards) | `8257524` |
+| `<prefix>/sensor/heap/psram_min_free` | (singleton, PSRAM boards) | `8256396` |
+| `<prefix>/sensor/heap/alloc_fail_count` | (singleton) | `0` |
+| `<prefix>/sensor/heap/tls_psram` | (singleton) | `1` |
 | `<prefix>/sensor/uptime` | (singleton) | `12345` |
 | `<prefix>/sensor/pwm` | (singleton, PWM boards) | `45` |
 | `<prefix>/cellular/rssi` | (singleton, cellular boards) | `-83` |
@@ -169,7 +176,7 @@ JSON state events. Published on every OTA code path so operators can drive dashb
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="publishOtaRefusal\(\"insecure-url\"\)" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/ota_verify_policy.h match="return allowInsecure && strncmp\(url, \"http://\", 7\) == 0;" -->
-`insecure-url` comes with 26.11.6. It means the manifest URL or the binary `url` in the manifest does not start with `https://`. `http://` passes only with `ota.allow_insecure` set. A refused manifest URL fetches nothing. A refused binary URL comes after the manifest fetch, so no binary is fetched. Firmware before 26.11.6 has no such check and fetches an `http://` URL. See [OTA Update]({{ site.baseurl }}/firmware/architecture/connectivity.html#ota-update-otaupdate).
+`insecure-url` is in every release from 26.11.6 on. It means the manifest URL or the binary `url` in the manifest does not start with `https://`. `http://` passes only with `ota.allow_insecure` set. A refused manifest URL fetches nothing. A refused binary URL comes after the manifest fetch, so no binary is fetched. Firmware before 26.11.6 has no such check and fetches an `http://` URL. See [OTA Update]({{ site.baseurl }}/firmware/architecture/connectivity.html#ota-update-otaupdate).
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="publishOtaRefusal\(\"fled-release\"\)" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.install_recorded version=%s" -->
@@ -178,6 +185,25 @@ JSON state events. Published on every OTA code path so operators can drive dashb
 `fled-release` means the manifest offers the release a crash-loop slot switch left, or a build this device installed that never confirmed. `ota.check --force` installs it, and a newer manifest version or a firmware upload installs as usual. The device skips it for 24 hours of skip age, then installs it again, at most twice before another 24 hours start. A power-on does not end the skip. See [The fled-release skip]({{ site.baseurl }}/firmware/architecture/connectivity.html#the-fled-release-skip).
 
 `reason` values are kebab-case stable identifiers. Add new reasons by extending `publishOtaRefusal()` in `OTAUpdate.cpp`.
+
+### `<prefix>/status/telegram`
+
+Retained JSON with the result of the last queued Telegram send, over all chats. The webhook is not counted. Published once MQTT is back after the send. It can be from before the last restart. While the Telegram module is enabled, every session lists the topic in `info/retained_topics`, so a decommission sweep clears it.
+
+```json
+{"ok":true,"seq":3,"sent":2,"failed":0,"skipped":0,"status":200,"tls_err":0,"reason":"none","uptime_s":370}
+{"ok":false,"seq":1,"sent":0,"failed":2,"skipped":0,"status":-1,"tls_err":-32512,"reason":"tls","uptime_s":72}
+```
+
+| Field | Meaning |
+|---|---|
+| `ok` | every chat got the message |
+| `seq` | send number since boot |
+| `sent`, `failed`, `skipped` | chats per outcome. `skipped` is a check that stopped the send before it started. A send with no chats configured counts one skip, `reason` `no_chats` |
+| `status` | `200` when every chat got it, the last failed POST's status, or `0` when no POST failed but a chat was skipped. `-1` failed connect or handshake, `-2` no status line (deadline or peer closed), `-3` reply not HTTP |
+| `tls_err` | code of the last failed connect in this send, kept when a later chat failed for another reason. `-1` TCP connect failed or the handshake ran past 8 s, `-32512` (`-0x7F00`) handshake out of memory, `-9984` (`-0x2700`) chain did not verify, `0` with `reason` `tls` means the name did not resolve inside the connect |
+| `reason` | `none`, `wifi_down`, `heap_low`, `no_bot_token`, `bad_chat_id`, `dns`, `no_chats`, `http`, `tls`, `no_reply` |
+| `uptime_s` | uptime when the send finished |
 
 ## CLI bridge
 

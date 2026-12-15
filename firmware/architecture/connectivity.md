@@ -37,6 +37,8 @@ WiFi is always tried first. Each SSID is retried up to `wifi.retries` times (def
 
 Pull-based OTA over HTTPS. The device fetches a JSON manifest, compares semver, and streams + verifies the firmware binary.
 
+Want the same in your own sketch? [ESP32 OTA update from a GitHub release]({{ site.baseurl }}/tutorials/esp32-ota-update-github.html) walks through the redirect, the SHA256 check and rollback.
+
 ```mermaid
 flowchart TD
     A[Trigger: periodic / cli/ota.check / cmd/ota] --> B{Transport up?}
@@ -145,7 +147,7 @@ A refused manifest URL logs `ota.check_refused reason=insecure_url url=...`. A r
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_MIN_MS \(5u \* 60u \* 1000u\)" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="ota.state_change from=pending to=valid reason=healthy" -->
-A new image boots pending. It is marked valid after the first MQTT session of that boot, WiFi or cellular, or after five minutes up, whichever comes first, and logs `ota.state_change from=pending to=valid reason=healthy`. An image flashed over USB is never pending.
+A new image boots pending. It is marked valid after the first MQTT session of that boot, WiFi or cellular, or after five minutes up, whichever comes first. When the other slot holds an image that already reached the broker, only the MQTT session confirms, and 15 min without one rolls back to that image (`ota.state_change from=pending to=previous reason=broker_never`). A confirm logs `ota.state_change from=pending to=valid reason=healthy`. An image flashed over USB is never pending.
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_CRASH_LIMIT 3u" -->
 <!-- claim: repo=thesada-fw file=src/main.cpp match="crash_streak=%lu" -->
@@ -210,7 +212,7 @@ Once the boot slot is set, the fleeing image writes its own version to NVS `boot
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.force_reflash version=fled" -->
 A newer manifest version installs as usual, and a firmware upload installs without the check. `ota.check --force` installs the fled release and logs `ota.force_reflash version=fled`. A forced build that loops again is fled again. A missing or unreadable record refuses nothing.
 
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="if \(applyUpdate\(binUrl, sha256, binSize\)\) \{\n    recordInstalledBuild\(remoteVersion.c_str\(\)\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="if \(applyUpdate\(binUrl, sha256, binSize,(.|\n)*?\)\) \{\n    recordInstalledBuild\(remoteVersion.c_str\(\)\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.install_recorded version=%s" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/ota_verify_policy.h match="return !otaSameVersion\(fled, installing\);" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/OTAUpdate.cpp match="ota.install_record_cleared version=%s" -->
@@ -370,9 +372,9 @@ Several mechanisms prevent connection drops after extended uptime:
 
 **TCP keepalive** - enabled on the MQTT socket after connect via `setsockopt()`. Sends OS-level TCP probes after 30 s of silence, every 10 s, and declares dead after 3 failed probes. Detects NAT table timeouts and router reboots faster than MQTT-level keepalive.
 
-**Telegram HTTPS timeout** - all outbound HTTPS requests (Telegram Bot API, webhooks) are capped at 10 s for the TLS handshake and 5 s for TCP connect and each write. Without this, a slow DNS lookup or TLS handshake can block `loop()` long enough for the MQTT keepalive (60 s) to expire.
+**Telegram HTTPS timeout** - all outbound HTTPS requests (Telegram Bot API, webhooks) are capped at 8 s for the TLS handshake and 5 s for TCP connect, each write and the status line, 28 s per POST in all. Without this, a slow DNS lookup or TLS handshake can block `loop()` long enough for the MQTT keepalive (60 s) to expire.
 
-**Persistent WiFiClientSecure** - the Telegram HTTPS client uses a static `WiFiClientSecure` instance instead of allocating a new one per request. Repeated new+delete of the ~30 KB TLS buffer fragments the heap beyond recovery on ESP32. The persistent instance avoids that and keeps Telegram reliable after extended uptime.
+**Static WiFiClientSecure** - the Telegram and webhook clients are static `WiFiClientSecure` instances, so the client object is never allocated per request. Each POST still opens a new TLS session and stops it after the status line, so the TLS buffers come from the heap per send. From 26.12.4 each send closes the MQTT session first when no free block of 40 KB is left, see [Alerts](alerts.html#delivery-status).
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="No pre-NTP insecure fallback here" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="settimeofday\(&tv, nullptr\);" -->

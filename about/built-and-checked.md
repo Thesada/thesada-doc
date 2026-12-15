@@ -19,7 +19,7 @@ Each row comes from the code, the board files or a page that shows it. Claims ab
 | **Updates that do not strand it** | The node pulls an update, checks its SHA256 before applying it, and falls back to the previous image after three crash resets. A failed download leaves the running image untouched |
 | **Its own certificate** | The app runs a certificate authority and gives each node its own client certificate for mutual TLS to the broker |
 | **Every change gated** | Firmware: native unit tests, Lua tests, a coverage floor, cppcheck and clang-tidy. App: lint, unit and database integration tests, an 80 % coverage floor on the security packages, govulncheck and gosec. Case: every variant renders, overhangs checked, STLs match the source |
-| **Open** | Firmware GPL-3.0, app AGPL-3.0, hardware CERN-OHL-P-2.0, these docs CC BY-NC-SA 4.0 |
+| **Open** | Firmware GPL-3.0-only, app AGPL-3.0-only, hardware CERN-OHL-P-2.0, these docs CC-BY-NC-SA-4.0. Details on the [License]({{ site.baseurl }}/legal/license.html) page |
 
 <!-- claim: repo=thesada-fw file=README.md match="Currently deployed on an outdoor wood boiler, reporting temperature, pump current and battery" -->
 <!-- claim: repo=thesada-hw file=README.md match="v0\.1 came back from the fab, was assembled and tested, and dropped one part\nthat did not belong \(D2\)\. v0\.2 is that fix and the revision to build\." -->

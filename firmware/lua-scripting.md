@@ -191,7 +191,7 @@ Every MQTT and EventBus subscription a script makes is tagged as Lua-owned. A su
 The reload also bumps a generation counter that every Lua callback checks, so a callback from the previous load that is already in flight no-ops instead of running under the new state. `Node.setTimeout` slots are cleared at the start of `createState`, so a pending timer from the previous load never fires.
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/Shell.cpp match="Network config changed - reinitializing MQTT subscriptions" -->
-<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="void MQTTClient::reinitSubscriptions\(\) \{(.|\n)*?_subs\.removeOwner\(MQTT_SUB_OWNER_CORE\);" -->
+<!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="void MQTTClient::reinitSubscriptions\(\) \{(.|\n)*?_subs->removeOwner\(MQTT_SUB_OWNER_CORE\);" -->
 A `config.reload` that changes an MQTT network setting (`mqtt.topic_prefix`, broker, port, user, password or `ota.cmd_topic`) rebuilds only the firmware's own subscriptions and keeps the Lua ones, which hold the whole topics the script chose.
 
 ## Alert envelope

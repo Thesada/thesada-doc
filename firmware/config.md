@@ -115,6 +115,10 @@ Within a section, individual fields are optional and fall back to the firmware's
 
 `wifi.ap_password` is the one field with a hard consequence for being left blank: the fallback AP refuses to start on an absent, short, or placeholder passphrase rather than coming up open. Set it here, or provision it into NVS with `secret.set wifi.ap_password` - see [Provisioning]({{ site.baseurl }}/firmware/provisioning.html#seed-the-fallback-ap-passphrase-at-flash-time).
 
+`wifi.power_save` sets WiFi modem sleep: `min_modem` (default), `none` or `max_modem`. Modem sleep saves power, but the radio wakes only at beacon intervals, so inbound traffic waits and TLS sessions run slower. `none` keeps the radio awake. Mains-powered boards can use it. An unknown value runs `min_modem` and logs a warning. The value applies at the next restart. From 26.12.4.
+
+`tls.psram` (default `true`) puts the TLS record buffers in PSRAM, about 33 KB per session, so a Telegram send or `net.http` runs beside the MQTT session without closing it. An OTA download still closes it. Boards without PSRAM run internal whatever the value. The value applies at the next restart. If the MQTT TLS session keeps failing with memory errors over two boots, or on a new OTA image, the board moves TLS to internal memory at once, sets `tls.psram` to `false` and logs `tls.heal action=psram_off`.
+
 ## What is not in config.json
 
 Three things a device carries are deliberately outside `/config.json`, so a config reset or a LittleFS reformat does not take them with it.

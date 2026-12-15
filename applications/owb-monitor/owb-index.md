@@ -10,7 +10,7 @@ description: "Outdoor wood boiler monitoring - supply/return temperatures, pump 
 
 {% include parts.md current="applications" %}
 
-A hydronic woodboiler monitoring node built on the LILYGO T-SIM7080-S3 and four DS18B20 temperature sensors. Monitors supply and return temperatures on two loops, pump current draw on each loop, and sends alerts via Telegram and Home Assistant.
+A hydronic woodboiler monitoring node built on the LILYGO T-SIM7080-S3 and four DS18B20 temperature sensors. Monitors supply and return temperatures on two loops, pump current draw on each loop, and sends alerts through the web app, with Telegram and Home Assistant as options.
 
 ![OWB monitor node overview]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-overview.webp)
 
@@ -33,9 +33,21 @@ This is the prototype build, with an ADS1115 breakout. The [base carrier]({{ sit
 
 ## System diagram
 
-![OWB monitoring system diagram]({{ site.baseurl }}/assets/img/modules/owb-monitor/owb_system_diagram.png)
+```mermaid
+flowchart TD
+  T["4x DS18B20 probes<br/>supply and return, house and barn loop"] -- 1-Wire --> N
+  CT["2x SCT-013-030 clamps<br/>house pump, barn pump"] --> ADC[ADS1115 ADC]
+  ADC -- I2C --> N["LILYGO T-SIM7080G-S3<br/>running thesada-fw"]
+  BAT[18650 cell on the AXP2101 charger] --> N
+  N -- "Wi-Fi, MQTT over TLS" --> B((MQTT broker))
+  N -. "LTE-M fallback when Wi-Fi drops" .-> B
+  B --> A[Web app]
+  B -. optional .-> H[Your Home Assistant]
+  N -. "optional, direct" .-> TG[Telegram chats and webhook]
+  A -- "email, Telegram, webhook" --> Y[Your phone]
+```
 
-Four DS18B20 sensors on the 1-Wire bus measure supply and return temperatures on both hydronic loops. Two SCT-013-030 CT clamps feed the ADS1115 ADC for pump current. The ESP32-S3 publishes over MQTT/TLS to the broker, with LTE-M cellular as fallback. Alerts go through Home Assistant automations and direct Telegram Bot API.
+Four DS18B20 probes on the 1-Wire bus measure supply and return temperatures on both hydronic loops. Two SCT-013-030 clamps feed the ADS1115 ADC for pump current. The firmware publishes every reading and every alert over MQTT with TLS. When Wi-Fi drops, the SIM7080G modem connects to the same broker over LTE-M, with TLS. The [web app]({{ site.baseurl }}/app/) stores the readings and sends the alerts. Home Assistant and the direct Telegram and webhook path from the node are optional. See [Alerts]({{ site.baseurl }}/firmware/architecture/alerts.html) and [Connectivity]({{ site.baseurl }}/firmware/architecture/connectivity.html).
 
 ---
 
