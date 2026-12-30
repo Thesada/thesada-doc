@@ -147,7 +147,7 @@ A refused manifest URL logs `ota.check_refused reason=insecure_url url=...`. A r
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_MIN_MS \(5u \* 60u \* 1000u\)" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/OTAUpdate.cpp match="ota.state_change from=pending to=valid reason=healthy" -->
-A new image boots pending. It is marked valid after the first MQTT session of that boot, WiFi or cellular, or after five minutes up, whichever comes first. When the other slot holds an image that already reached the broker, only the MQTT session confirms, and 15 min without one rolls back to that image (`ota.state_change from=pending to=previous reason=broker_never`). A confirm logs `ota.state_change from=pending to=valid reason=healthy`. An image flashed over USB is never pending.
+A new image boots pending. It is marked valid after the first MQTT session of that boot, WiFi or cellular, or after five minutes up, whichever comes first. When the other slot holds an image that already reached the broker, only the MQTT session confirms, and 15 min without one rolls back to that image (`ota.state_change from=pending to=previous reason=broker_never`). When that image no longer verifies, the new one stays pending and logs `ota.image_rollback_failed reason=no_other_image cause=broker_never`. A confirm logs `ota.state_change from=pending to=valid reason=healthy`. An image flashed over USB is never pending.
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ota_health_policy.h match="#define OTA_HEALTH_CRASH_LIMIT 3u" -->
 <!-- claim: repo=thesada-fw file=src/main.cpp match="crash_streak=%lu" -->
@@ -264,23 +264,23 @@ The left-slot record of 26.10.1 and 26.10.2 is the leaving image's descriptor ve
 | `ota.crash_streak_held reason=planned_restart` or `reason=broker_restart` | a restart on a confirmed image that did not count |
 | `ota.crash_streak_counted reason=broker_restart_unproven` | a budget reboot on a confirmed image that is not the last one to connect, counted |
 | `ota.crash_streak_cleared reason=healthy_uptime` | a confirmed image one hour up, streak written to zero |
-| `ota.crash_streak_unread` | the streak could not be read or stored; confirm stays shut and nothing switches |
+| `ota.crash_streak_unread` | the streak could not be read or stored. Confirm stays shut and nothing switches |
 | `ota.image_proven reason=mqtt_up` | the proven record was written |
-| `ota.image_proven_unrecorded reason=no_image_id`, `nvs` or `nvs_write` | the proven record was not written; the next boot tries again |
+| `ota.image_proven_unrecorded reason=no_image_id`, `nvs` or `nvs_write` | the proven record was not written. The next boot tries again |
 | `ota.left_image_recorded rescue=N` | a switch arrival recorded the slot it came from |
 | `ota.left_image_cleared reason=slot_running` | the recorded slot booted, record removed |
 | `ota.left_image_kept reason=nvs_write` | that record could not be removed |
 | `ota.left_image_unrecorded reason=no_image_id`, `older_guard` or `nvs_write` | a switch arrival recorded nothing |
 | `ota.fled_release_recorded version=...` | the fleeing image recorded its release |
-| `ota.fled_release_unrecorded reason=nvs_write` | that write failed; the next check can pull the release once more |
-| `ota.fled_release_unread reason=nvs` | the record could not be read; nothing is skipped |
-| `ota.phase_change from=fetch_manifest to=idle reason=fled_release version=... age_s=...` | the check refused the fled release; `age_s` is the skip age |
+| `ota.fled_release_unrecorded reason=nvs_write` | that write failed. The next check can pull the release once more |
+| `ota.fled_release_unread reason=nvs` | the record could not be read. Nothing is skipped |
+| `ota.phase_change from=fetch_manifest to=idle reason=fled_release version=... age_s=...` | the check refused the fled release. `age_s` is the skip age |
 | `ota.fled_release_retry version=... try=1` or `try=2` | the 24 hours ran out and the check installs the fled release again |
-| `ota.fled_age_unsaved reason=nvs_write` | the skip age was not saved; it stays in RAM and the next save is due 10 minutes later |
+| `ota.fled_age_unsaved reason=nvs_write` | the skip age was not saved. It stays in RAM and the next save is due 10 minutes later |
 | `ota.force_reflash version=fled` | `--force` installs the fled release |
 | `ota.image_rollback_failed reason=...` | no switch: `state_unknown`, `state_not_valid`, `no_other_image`, `image_invalid`, `no_description`, `no_image_id`, `nvs`, `nvs_write`, `cancel_failed`. With no reason, setting the boot slot or marking the image invalid failed |
 | `ota.rescue_left_set reason=nvs_write` | a failed switch could not clear its rescue flag |
-| `ota.image_confirm_failed` | the IDF confirm of a pending image failed; it is retried |
+| `ota.image_confirm_failed` | the IDF confirm of a pending image failed. It is retried |
 
 ---
 
@@ -325,7 +325,7 @@ The legacy `cli/file.write` alias still works for older clients. See [Chunked Fi
 
 ### Dedicated triggers vs the CLI bridge
 
-`<prefix>/cmd/ota` is the only legacy dedicated trigger still wired up. Set `ota.cmd_topic` in `config.json` to enable it; any payload on the configured topic triggers an OTA check. Prefer the `cli/ota.check` path for normal use - it calls the same code path, accepts `--force`, and publishes its response to `<prefix>/cli_response` so failures are diagnosable instead of silent.
+`<prefix>/cmd/ota` is the only legacy dedicated trigger still wired up. Set `ota.cmd_topic` in `config.json` to enable it. Any payload on the configured topic triggers an OTA check. Prefer the `cli/ota.check` path for normal use - it calls the same code path, accepts `--force`, and publishes its response to `<prefix>/cli_response` so failures are diagnosable instead of silent.
 
 Modules and Lua scripts can add further subscriptions via `MQTTClient::subscribe()` or `MQTT.publish()` / `EventBus.subscribe()`.
 
@@ -374,7 +374,7 @@ Several mechanisms prevent connection drops after extended uptime:
 
 **Telegram HTTPS timeout** - all outbound HTTPS requests (Telegram Bot API, webhooks) are capped at 8 s for the TLS handshake and 5 s for TCP connect, each write and the status line, 28 s per POST in all. Without this, a slow DNS lookup or TLS handshake can block `loop()` long enough for the MQTT keepalive (60 s) to expire.
 
-**Static WiFiClientSecure** - the Telegram and webhook clients are static `WiFiClientSecure` instances, so the client object is never allocated per request. Each POST still opens a new TLS session and stops it after the status line, so the TLS buffers come from the heap per send. From 26.12.4 each send closes the MQTT session first when no free block of 40 KB is left, see [Alerts](alerts.html#delivery-status).
+**Static WiFiClientSecure** - the Telegram and webhook clients are static `WiFiClientSecure` instances, so the client object is never allocated per request. Each POST still opens a new TLS session and stops it after the status line, so the TLS buffers come from the heap per send. From 26.12.4 each send closes the MQTT session first when no free internal block of 40 KB is left and `tls.psram` is off or short of a 40 KB block, see [Alerts](alerts.html#delivery-status).
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="No pre-NTP insecure fallback here" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="settimeofday\(&tv, nullptr\);" -->
@@ -388,7 +388,7 @@ Several mechanisms prevent connection drops after extended uptime:
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/mqtt_rollback_policy.h match="return retryCount >= 3 && resolved && rc == -2 && maxAllocHeap < 40000 && !halted;" -->
 **TLS low-heap reboot** - mbedtls needs about 30 KB of contiguous heap for a handshake. After three failed connects in a row that resolved the broker but got no answer (`rc -2`), with the largest free block under 40 KB, the client reboots to defragment the heap. It logs `mqtt.defrag_reboot reason=tls_low_heap` and spends the same `mqtt.max_exhaust_reboots` budget as the exhaustion reboot below. The connection never drops to unchecked TLS.
 
-**Bounded exhaustion reboots** - after `mqtt.reboot_after_fails` consecutive failed reconnects (default 30) the client used to call `ESP.restart()` indefinitely, so a misconfigured broker turned into a perpetual ~30 min reboot loop with no remote recovery path. The reboot still happens, but an NVS counter (`thesada-boot` namespace, keys `mqtt_reboots` + `mqtt_rb_at`) tracks consecutive exhaustion reboots and stops them once `mqtt.max_exhaust_reboots` (default 3) is reached. The device stays up and keeps retrying at the capped backoff so local serial/HTTP/shell remain usable. The counter clears on the first successful connect; a streak older than 6 h (`RB_STALE_WINDOW_S`) ages out so a one-off outage does not accumulate toward a halt.
+**Bounded exhaustion reboots** - after `mqtt.reboot_after_fails` consecutive failed reconnects (default 30) the client used to call `ESP.restart()` indefinitely, so a misconfigured broker turned into a perpetual ~30 min reboot loop with no remote recovery path. The reboot still happens, but an NVS counter (`thesada-boot` namespace, keys `mqtt_reboots` + `mqtt_rb_at`) tracks consecutive exhaustion reboots and stops them once `mqtt.max_exhaust_reboots` (default 3) is reached. The device stays up and keeps retrying at the capped backoff so local serial/HTTP/shell remain usable. The counter clears on the first successful connect. A streak older than 6 h (`RB_STALE_WINDOW_S`) ages out so a one-off outage does not accumulate toward a halt.
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/MQTTClient.cpp match="mqttRebootCountBump\(count \+ 1\);\n        delay\(1000\);\n        OTAUpdate::brokerRestart\(\);" -->
 These reboots count toward the OTA crash streak unless the running image is confirmed and proven on the broker, that is, the last image that had an MQTT session. So a long outage on that image cannot switch slots, while a new image that never connects still escapes. See [Rollback and the crash streak](#rollback-and-the-crash-streak).
@@ -399,7 +399,7 @@ Connection uptime is logged on disconnect to help diagnose patterns (consistent 
 
 ## WiFi Path (normal)
 
-- Multi-SSID: configure a list of networks; ranked by RSSI at scan time
+- Multi-SSID: configure a list of networks. Ranked by RSSI at scan time
 - Configurable retries per SSID before fallback: `wifi.retries` (default 2)
 - NTP synced on connect (`pool.ntp.org` by default, configurable)
 - PubSubClient MQTT over TLS (port 8883)
@@ -453,13 +453,13 @@ A unit whose passphrase was never seeded has no local recovery path short of a s
 
 - Activates when WiFi has been down for 60 s (in parallel with fallback AP)
 - The modem only carries TCP. The MQTT session and HTTPS (OTA, `net.http`) run TLS on the ESP32 over a modem socket, with the same CA (`/ca.crt`, else the PROGMEM bundle), host name check and client cert as WiFi
-- The session moves back to WiFi as soon as WiFi is up; after 60 s of stable WiFi the data context is torn down (unless `cellular.link_mode` is `standby`)
+- The session moves back to WiFi as soon as WiFi is up. After 60 s of stable WiFi the data context is torn down (unless `cellular.link_mode` is `standby`)
 
 ### Incremental activation
 
 Cellular activation runs as a phase-per-call state machine (`tickActivation()`), polled by `CellularModule` each loop, so other modules keep ticking between phases. The earlier path ran power-on through bring-up in one synchronous `Cellular::begin()` call - up to 30-120 s of frozen `loop()` during a WiFi-to-cellular failover (no MQTT keepalive, no sensor publish, no shell).
 
-Phases: `POWER_ON -> SIM -> RADIO_CFG -> REGISTER -> BEARER -> ACTIVE`. MQTT then dials the modem socket on its own, with the same backoff as on WiFi. `networkConnect()` is split into `radioConfigure`, `pollRegistration`, and `activateBearer`; the synchronous version stays for the steady-state recovery path inside `loop()`.
+Phases: `POWER_ON -> SIM -> RADIO_CFG -> REGISTER -> BEARER -> ACTIVE`. MQTT then dials the modem socket on its own, with the same backoff as on WiFi. `networkConnect()` is split into `radioConfigure`, `pollRegistration`, and `activateBearer`. The synchronous version stays for the steady-state recovery path inside `loop()`.
 
 `cellular.activation_timeout_ms` (default 30 min) bounds the whole cycle. On expiry the modem is hard-reset and activation fails back to STANDBY instead of looping a wedged modem forever.
 
@@ -471,7 +471,7 @@ The firmware looks for `/ca.crt` on LittleFS first and uses the contents directl
 
 If `/ca.crt` is missing or empty, a PROGMEM bundle baked into the firmware takes over. It covers the common public TLS roots (Let's Encrypt + GitHub Releases) so the device stays cert-validated through a wiped data partition or a firmware-only reflash that did not include `uploadfs`. The flash-resident `/ca.crt` always wins when present, so rotation stays a filesystem operation.
 
-**Use self-signed root certificates only.** Cross-signed intermediates will not work - the ESP32 TLS stack needs the actual trust anchor. The "Sectigo Root E46 signed by USERTrust ECC" cert is a cross-signed intermediate, for example; using it instead of the USERTrust ECC root causes silent OTA and TLS failures. Verify the bundle is self-signed (issuer == subject) before uploading.
+**Use self-signed root certificates only.** Cross-signed intermediates will not work - the ESP32 TLS stack needs the actual trust anchor. The "Sectigo Root E46 signed by USERTrust ECC" cert is a cross-signed intermediate, for example. Using it instead of the USERTrust ECC root causes silent OTA and TLS failures. Verify the bundle is self-signed (issuer == subject) before uploading.
 
 The PROGMEM fallback bundle contains these public roots:
 

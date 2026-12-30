@@ -15,7 +15,7 @@ The periodic output shape. One GPIO, toggled on a timer, nothing published. `lib
 |---|---|
 | Config in `begin()`, nothing in the constructor | `begin()` reads `pin` and `interval_ms` and sets the pin up as an output |
 | A non-blocking `loop()` | compare `millis()` against the interval, return early, toggle when due. No `delay()`, so every other module keeps running between toggles |
-| Output only | no MQTT publish, no bus event, no shell command; the pin level is the whole result |
+| Output only | no MQTT publish, no bus event, no shell command. The pin level is the whole result |
 | `module.status` | one line: `pin=21 state=on interval_ms=500` |
 | Registration | `MODULE_REGISTER(ExampleBlinkLed, PRIORITY_OUTPUT)`, guarded by `ENABLE_EXAMPLE_BLINK_LED` |
 

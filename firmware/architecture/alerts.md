@@ -27,7 +27,7 @@ flowchart TD
 
 ## Lua Alert Engine
 
-Alert logic lives in `/scripts/rules.lua` on LittleFS - hot-reloadable without recompiling. The firmware provides the bindings; the script defines the rules.
+Alert logic lives in `/scripts/rules.lua` on LittleFS - hot-reloadable without recompiling. The firmware provides the bindings. The script defines the rules.
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-telegram/src/TelegramModule.cpp match="luaL_optstring\(L, 2, \"telegram\"\)" -->
 **Available Lua bindings for alerts:**
@@ -36,7 +36,7 @@ Alert logic lives in `/scripts/rules.lua` on LittleFS - hot-reloadable without r
 |---|---|
 | `EventBus.subscribe(event, fn)` | Subscribe to sensor events (`temperature`, `current`, `battery`) |
 | `Telegram.send(chat_id, msg)` | Send to a specific Telegram chat |
-| `Telegram.broadcast(msg[, code])` | Publish `<prefix>/alert` as `{"severity":"warn","code":code,"message":...}` at once, and queue the send to all configured `chat_ids` and the webhook. `code` defaults to `telegram`. Returns `true` once the app alert is out, `false` only for an empty message. Chat and webhook delivery is best effort, each skip is logged, and from 26.12.4 each queued send's result goes to `<prefix>/status/telegram` (see Delivery status below). A send refused before the queue (`queue_full`, `not_ready`) shows only in the log. For another severity, publish your own alert JSON with `MQTT.publish` and use `Telegram.send` per chat instead, and note that the webhook then gets nothing |
+| `Telegram.broadcast(msg[, code[, severity]])` | Publish `<prefix>/alert` as `{"severity":severity,"code":code,"message":...}` at once, and queue the send to all configured `chat_ids` and the webhook. `code` defaults to `telegram`, `severity` is `info`, `warn` or `crit` and defaults to `warn`. A `crit` send is never evicted from a full queue. Returns `true` once the app alert is out, `false` only for an empty message. Chat and webhook delivery is best effort, each skip is logged, and from 26.12.4 each queued send's result goes to `<prefix>/status/telegram` (see Delivery status below). A send refused before the queue (`queue_full`, `not_ready`), or evicted from it before it ever ran, shows only in the log. |
 | `MQTT.publish(topic, payload)` | Publish alert to MQTT |
 | `Config.get(key)` | Read config values (supports dot notation and array indices) |
 | `Node.uptime()` | Current uptime in ms (for cooldown/sustain timing) |
@@ -65,15 +65,15 @@ Telegram.send(user1, "critical alert")
 
 ### Delivery status
 
-From 26.12.4. The TLS handshake to the Telegram API needs about 58 KB of internal heap, and the MQTT session holds its own. Beside it, on a board with about 63 KB free, the handshake failed with `-0x7F00` (`MBEDTLS_ERR_SSL_ALLOC_FAILED`) and no chat got the message. So each queued send closes the MQTT session first, when WiFi is up and the board has no free block of 40 KB. With `tls.psram` on (the default on boards with PSRAM) the TLS buffers sit in PSRAM, both sessions fit, and MQTT stays up through the send. MQTT reconnects right after the last queued send and republishes its full retained set, as on any connect. A burst of queued sends shares one gap. Expect a gap of a few seconds on the MQTT session per burst, up to 28 s for each chat or webhook that does not answer, with no `offline` will, since the board disconnects cleanly. On a connected session the app alert goes out before the gap. When it was queued, or held by `mqtt.send_interval_s`, it goes out after the reconnect. While an enroll check or a `net.http` call holds its own TLS session, the send waits for it, up to 60 s.
+From 26.12.4. The TLS handshake to the Telegram API needs about 58 KB of internal heap, and the MQTT session holds its own. Beside it, on a board with about 63 KB free, the handshake failed with `-0x7F00` (`MBEDTLS_ERR_SSL_ALLOC_FAILED`) and no chat got the message. So each queued send closes the MQTT session first, when WiFi is up and the board has no free internal block of 40 KB. With `tls.psram` on (the default on boards with PSRAM) the TLS buffers sit in PSRAM, and while PSRAM has a free block of 40 KB both sessions fit and MQTT stays up through the send. MQTT reconnects right after the last queued send and republishes its full retained set, as on any connect. A burst of queued sends shares one gap. Expect a gap of a few seconds on the MQTT session per burst, up to 28 s for each chat or webhook that does not answer, with no `offline` will, since the board disconnects cleanly. On a connected session the app alert goes out before the gap. When it was queued, or held by `mqtt.send_interval_s`, it goes out after the reconnect. While an enroll check or a `net.http` call holds its own TLS session, the send waits for it, up to 60 s.
 
 | What | Where |
 |---|---|
 | Result of the last send | `<prefix>/status/telegram`, retained, see [MQTT topics](../mqtt-topics.html#prefixstatustelegram) |
-| Telegram stopped working | one crit alert, code `telegram_failed`, on the first failed send after boot or after a good one. The next good send re-arms it. A send with no chats configured changes nothing |
+| Telegram stopped working | one crit alert, code `telegram_failed`, on the first send after boot or after a good one that fails every attempt, or is pushed out of a full queue after it ran. The next good send re-arms it. A send with no chats configured changes nothing |
 | Test the path without a message | `telegram.test`, then `telegram.last`, see [CLI reference](../cli-reference.html#telegram) |
 
-There is no retry. A failed send stays failed and shows in `status/telegram`.
+Up to 26.12.6 there is no retry: a failed send stays failed. From the release after it, a chat that did not get the message is retried after 30 s, 2 min, 8 min and 30 min, 5 attempts at most, all inside 60 min. A chat that already has it gets nothing more, though one whose send got no reply may get it twice, and a failure no retry can fix (no bot token, a `chat_ids` entry that is empty or not a string or number) ends that chat at once. A chat id that Telegram rejects (HTTP 400) is retried like any HTTP failure. Each retry can close the MQTT session again, as the first send did. While WiFi is down the send waits and no attempt counts. An attempt cut short by a WiFi drop does not count either, unless a chat also failed for another reason. After 60 min a send never tried ends as `wifi_down`, one tried ends with the failure of its last attempt that counted. The webhook goes at most once, on the first attempt with WiFi up. A failing token now raises `telegram_failed` when the send gives up, up to about 40 min after the first failure, sooner when a newer alert pushes it out of the queue. Each retry logs `telegram.retry_scheduled`, and `status/telegram` and `telegram_failed` show only the final result, with `attempts`. With four sends queued or waiting, a new one drops the oldest that is not `crit`, and is refused only when all four are `crit`. A dropped send that already ran ends with its failure. A chat retry follows the position in `chat_ids`, so do not reorder the list while a send waits. The queue lives in RAM, so a send still waiting at deep sleep or a restart is lost. The app alert went out before the queue in every case.
 
 ## Example rules.lua
 
@@ -183,7 +183,7 @@ Keep the whole JSON under 256 bytes. While the device is offline a publish waits
 - `temp_c` - always Celsius (use for thresholds)
 - `temp` - display unit (C or F depending on `temperature.unit` config)
 
-A probe without a usable reading is listed as `{ "name": "House Supply", "address": "28...", "stale": true }`, with no `temp_c` or `temp`. Rules guard the field (`s.temp_c and ...`) as above, or test `s.stale`; an unguarded compare throws and ends the loop over the remaining probes. The sustain counter resets when the field is missing, so a dead probe cannot raise a low-temp alert - alert on the stale state itself if that matters.
+A probe without a usable reading is listed as `{ "name": "House Supply", "address": "28...", "stale": true }`, with no `temp_c` or `temp`. Rules guard the field (`s.temp_c and ...`) as above, or test `s.stale`. An unguarded compare throws and ends the loop over the remaining probes. The sustain counter resets when the field is missing, so a dead probe cannot raise a low-temp alert - alert on the stale state itself if that matters.
 
 **Sustain pattern:** alert only fires after N consecutive readings cross the threshold. Prevents false alerts from single sensor glitches or brief temperature dips when loading fuel.
 
@@ -215,7 +215,7 @@ curl -u admin:<password> -X POST \
   --data-binary @webhook-ca.crt
 ```
 
-Same override pattern as `/telegram-ca.crt` and `/ca.crt`; remove the file (and restart) to fall back to unverified. The boot log states which mode is active.
+Same override pattern as `/telegram-ca.crt` and `/ca.crt`. Remove the file (and restart) to fall back to unverified. The boot log states which mode is active.
 
 ---
 

@@ -14,7 +14,7 @@ thesada-app serves a versioned JSON REST API at `/api/v1`. The web dashboard and
 Most endpoints require authentication. Two credentials are accepted:
 
 - **Bearer token** - `Authorization: Bearer <token>`. Obtain one from `POST /auth/login`.
-- **Session cookie** - set by the same login; used by web-origin clients.
+- **Session cookie** - set by the same login. Used by web-origin clients.
 
 Tokens and session tokens are stored only as SHA-256 hashes server-side.
 
@@ -86,7 +86,7 @@ List endpoints accept `?limit=` - default **100**, maximum **500**. Out-of-range
 }
 ```
 
-**POST /auth/logout** - revokes whichever credential you present (bearer and/or cookie) and clears the cookie. Idempotent; returns `{ "status": "ok" }`.
+**POST /auth/logout** - revokes whichever credential you present (bearer and/or cookie) and clears the cookie. Idempotent. Returns `{ "status": "ok" }`.
 
 **POST /auth/signup** - body `{ "email": ..., "note": "<optional>" }`. Always returns `{ "status": "ok" }` - it never reveals whether an email is already known.
 
@@ -162,7 +162,7 @@ Request bodies are capped at 4096 bytes. The client IP is taken from `X-Forwarde
 <!-- claim: repo=thesada-app ref=dev file=pkg/service/enrollment_policy.go match="func ClaimTokenFrozen" -->
 <!-- claim: repo=thesada-app ref=dev file=pkg/service/enrollment.go match="verified_at IS NULL THEN EXCLUDED\.claim_token_hash" -->
 
-**POST /devices/enroll** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. `pubkey` is the device's Ed25519 public key as lowercase hex; `claim_token` is the plaintext claim token (the code is on the sticker and in the claim link). Returns a fresh challenge to sign:
+**POST /devices/enroll** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. `pubkey` is the device's Ed25519 public key as lowercase hex. `claim_token` is the plaintext claim token (the code is on the sticker and in the claim link). Returns a fresh challenge to sign:
 
 ```json
 { "challenge": "<64 hex chars>", "expires_in": 300 }
@@ -174,12 +174,12 @@ Any well-formed `device_id` and `pubkey` get a challenge, always, whatever state
 
 Every endpoint after announce names its row by (`device_id`, `pubkey`) - that pair is the row's identity, and a claim token never selects a row. The signature proves the caller holds the row's private key. The challenge is consumed whether or not the signature checks out, so a failed attempt burns the nonce rather than leaving it grindable for the rest of its five minutes.
 
-**POST /devices/enroll/cert** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. The claim token must additionally match the row - the pubkey is public, so the primary key alone is not a credential. Three outcomes:
+**POST /devices/enroll/cert** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. The claim token must also match the row - the pubkey is public, so the primary key alone is not a credential. Three outcomes:
 
 | Status | Meaning |
 |---|---|
 | 200 | claimed - the certificate bundle is in the body |
-| 204 | verified but nobody has claimed the device yet; keep polling |
+| 204 | verified but nobody has claimed the device yet. Keep polling |
 | 403 | anything else |
 
 ```json
@@ -196,11 +196,11 @@ Every endpoint after announce names its row by (`device_id`, `pubkey`) - that pa
 
 The tenant, topic prefix, broker host and mTLS port travel with the certificate because without them the device holds a credential it cannot use: the CN, the broker ACL and the app's ingest are all keyed on the tenant, and the firmware's default topic prefix belongs to no tenant.
 
-There is no `ca_pem`. That would be the private device CA the broker uses to verify client certificates; the device verifies the broker against public roots it already carries, and handing it the device CA invites it to overwrite its own trust anchor and lose MQTT and OTA.
+There is no `ca_pem`. That would be the private device CA the broker uses to verify client certificates. The device verifies the broker against public roots it already carries, and handing it the device CA invites it to overwrite its own trust anchor and lose MQTT and OTA.
 
 **POST /devices/enroll/ack** - body `{ "device_id": ..., "pubkey": ..., "claim_token": ... }`. Returns `{ "status": "sealed" }`, and is idempotent - a second call on an already-sealed enrollment answers the same way.
 
-The certificate endpoint does not seal the enrollment; this does. Until the acknowledgement lands, `/devices/enroll/cert` re-issues, which is what makes delivery safe to retry when a device dies between receiving a certificate and storing it. Once sealed, the enrollment is terminal: a second delivery needs an explicit re-pair, so a leaked claim token cannot be redeemed twice.
+The certificate endpoint does not seal the enrollment. This does. Until the acknowledgement lands, `/devices/enroll/cert` re-issues, which is what makes delivery safe to retry when a device dies between receiving a certificate and storing it. Once sealed, the enrollment is terminal: a second delivery needs an explicit re-pair, so a leaked claim token cannot be redeemed twice.
 
 ### Alerts and subscriptions
 
@@ -227,4 +227,4 @@ The certificate endpoint does not seal the enrollment; this does. Until the ackn
 | 404 | `device_pk` is not a device in your tenant |
 | 409 | `telegram` before you have an enabled Telegram channel: `{ "error": "add or enable a telegram channel first" }`. Add or enable the channel in the dashboard settings, then retry |
 
-**DELETE /alert-subscriptions/{id}** - removes one of your subscriptions. Idempotent; returns 204.
+**DELETE /alert-subscriptions/{id}** - removes one of your subscriptions. Idempotent. Returns 204.

@@ -62,19 +62,6 @@ Confirmed against the LILYGO T-SIM7080-S3 board:
 
 ---
 
-## Monitored Outlet Box (Planned)
-
-A custom plug-in enclosure that the circulator pumps plug into. Each outlet is wired through a CT clamp for current monitoring. No panel work or hardwiring required.
-
-| Part | Qty | Purpose | Est. Cost (CAD) |
-|---|---|---|---|
-| 2-outlet box (120V, standard) | 1 | Enclosure for monitored outlets | ~$10 |
-| 14 AWG cable + plug | 1 | Input cable with standard plug | ~$8 |
-
-The pumps plug into the box. The box plugs into a standard wall outlet. Each CT clamp goes around the hot conductor inside the box for each outlet.
-
----
-
 ## Mounting and Consumables
 
 | Part | Qty | Purpose | Est. Cost (CAD) |
@@ -88,39 +75,3 @@ The pumps plug into the box. The box plugs into a standard wall outlet. Each CT 
 
 The initial deployment uses a temporary enclosure. Permanent housing will be 3D-printed in ASA (heat and UV resistant). 
 That is a separate future step.
-
----
-
-## Total Estimated Cost
-
-| Category | Est. Cost (CAD) |
-|---|---|
-| Sensors (DS18B20, CT clamps, ADC) | ~$37 |
-| Controller (LILYGO T-SIM7080-S3) | ~$46 |
-| Monitored outlet box | ~$18 |
-| Mounting and consumables | ~$29 |
-| **Total** | **~$130** |
-
-<!-- NOTE: This total is for the OWB monitor node only. It does not include
-     the base node prototyping costs (PCB fabrication, solar charging,
-     battery, IP65 enclosure) which are shared across all Thesada modules.
-     See the Hardware Costs sheet in the financial model for the full
-     per-module and total breakdown. -->
-
----
-
-## Sourcing
-
-Almost everything comes from AliExpress. Lead times to Canada are typically 2-4 weeks, so order early. 
-The cost savings are significant - most components are 30-60% cheaper than domestic alternatives.
-
-Amazon or Digi-Key are fallbacks for when you need something fast (2-3 day shipping) and are willing to pay the premium for it.
-
-| Source | When to use | Parts |
-|---|---|---|
-| AliExpress | Default for everything | DS18B20 probes, SCT-013-030 clamps, ADS1115, LILYGO board, USB-C supply, hose clamps, enclosures |
-| Amazon | Need it this week | Thermal paste, USB cables, hose clamps if sizing is wrong |
-| Local hardware store | Same day | Outlet box, 14 AWG cable, wire nuts |
-| Digi-Key | Specific part not on AliExpress, or need exact specs fast | ADS1115 breakout (verified datasheet), precision resistors |
-
-The BOM prices above are based on AliExpress pricing. Sourcing the same parts from Amazon or Digi-Key would roughly double the total cost.

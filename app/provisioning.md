@@ -7,7 +7,7 @@ description: "Bringing a tenant and its devices online: creating a tenant, issui
 
 # Provisioning
 
-Provisioning ends with a device that is a fully isolated, certificate-authenticated MQTT client. Creating a tenant is a database row and nothing more; all the MQTT credential and ACL work happens per device.
+Provisioning ends with a device that is a fully isolated, certificate-authenticated MQTT client. Creating a tenant is a database row and nothing more. All the MQTT credential and ACL work happens per device.
 
 There are two routes to a provisioned device:
 
@@ -18,11 +18,11 @@ There are two routes to a provisioned device:
 
 Self-service enrollment is the route for a factory-fresh device: it never touches the broker until it already holds a certificate. Operator pairing is the super-admin route for a device that is already connected on the shared password credential.
 
-This page covers both, plus the revoke and delete paths that tear them down. The admin routes themselves are toured in [Admin UI]({{ site.baseurl }}/app/admin.html); the on-device side of the cert and port swap is under [Firmware Config]({{ site.baseurl }}/firmware/config.html).
+This page covers both, plus the revoke and delete paths that tear them down. The admin routes themselves are toured in [Admin UI]({{ site.baseurl }}/app/admin.html). The on-device side of the cert and port swap is under [Firmware Config]({{ site.baseurl }}/firmware/config.html).
 
 ## Creating a tenant
 
-Creating a tenant inserts one row into the `tenants` table (slug as primary key, display name, an auto-generated UUID) and updates the in-memory slug cache so the MQTT ingest hot path picks the tenant up immediately - no restart. **That is the entire operation.** No dynamic-security, MQTT, or certificate work happens at tenant-create time. Isolation is not a tenant-level construct; it is enforced per device, at pair time, through topic-scoped ACLs.
+Creating a tenant inserts one row into the `tenants` table (slug as primary key, display name, an auto-generated UUID) and updates the in-memory slug cache so the MQTT ingest hot path picks the tenant up immediately - no restart. **That is the entire operation.** No dynamic-security, MQTT, or certificate work happens at tenant-create time. Isolation is not a tenant-level construct. It is enforced per device, at pair time, through topic-scoped ACLs.
 
 The slug must match `^[a-z0-9-]{3,32}$` and must not be on the reserved list, enforced both in the app and as a database CHECK:
 
@@ -49,14 +49,14 @@ The device's half of it rests on the identity it mints on first boot: a `device_
 
 ### Enrollment flow
 
-The app half of this flow is live. The device half - the firmware enrollment client and the setup portal that shows the claim link - is the next firmware milestone; until it ships, devices are provisioned through the operator pair flow above.
+The app half of this flow is live. The device half - the firmware enrollment client and the setup portal that shows the claim link - is the next firmware milestone. Until it ships, devices are provisioned through the operator pair flow above.
 
 | # | Step | Actor | Endpoint or route |
 |---|---|---|---|
-| 1 | Announce the device id, public key and a claim token; receive a challenge | device | `POST /api/v1/devices/enroll` |
+| 1 | Announce the device id, public key and a claim token. Receive a challenge | device | `POST /api/v1/devices/enroll` |
 | 2 | Return an Ed25519 signature over the challenge | device | `POST /api/v1/devices/enroll/verify` |
 | 3 | Claim the device into a tenant | a signed-in user | `POST /devices/claim` |
-| 4 | Collect the certificate; 204 until step 3 has happened | device | `POST /api/v1/devices/enroll/cert` |
+| 4 | Collect the certificate. 204 until step 3 has happened | device | `POST /api/v1/devices/enroll/cert` |
 | 5 | Confirm the certificate is stored, which seals the enrollment | device | `POST /api/v1/devices/enroll/ack` |
 
 Nothing touches the broker before step 4 completes. Wire-level request and response shapes are in [API]({{ site.baseurl }}/app/api.html#device-enrollment).
@@ -145,7 +145,7 @@ Issuing a pair (`POST /admin/devices/{id}/pair/issue`) creates exactly one dynam
 | Dynsec role | `device-<tenant>-<device-id>` |
 | Cert validity | 365 days |
 
-The mTLS listener uses `use_identity_as_username`, so the certificate CN becomes the dynamic-security username directly. There is no password on the listener path; the certificate is the credential. Re-issuing a certificate is a one-click action - there is no automated rotation.
+The mTLS listener uses `use_identity_as_username`, so the certificate CN becomes the dynamic-security username directly. There is no password on the listener path. The certificate is the credential. Re-issuing a certificate is a one-click action - there is no automated rotation.
 
 ### ACLs baked into the role
 
@@ -159,9 +159,9 @@ The role's ACLs are set once, at pair time, from the device's tenant and the `mq
 | Subscribe + receive | `thesada/#` | when cross-tenant read is on |
 | Subscribe + receive | `thesada/<tenant>/#` | when cross-tenant read is off |
 
-The write path (publish) is always narrow: a device can only publish under its own prefix and to Home Assistant discovery. The read path is governed by `mqtt_cross_tenant_read`, which defaults to **on for the `default` tenant** and **off for every other tenant**. The broad-read default lets dashboards in a single-tenant homelab receive sensor data from the whole `thesada/#` tree; scoped tenants only see their own subtree. Home Assistant topics sit outside the tenant tree and are always readable.
+The write path (publish) is always narrow: a device can only publish under its own prefix and to Home Assistant discovery. The read path is governed by `mqtt_cross_tenant_read`, which defaults to **on for the `default` tenant** and **off for every other tenant**. The broad-read default lets dashboards in a single-tenant homelab receive sensor data from the whole `thesada/#` tree. Scoped tenants only see their own subtree. Home Assistant topics sit outside the tenant tree and are always readable.
 
-`mqtt_cross_tenant_read` is operator-flippable at runtime, but the value is **read once and baked into the role at pair time**. Changing the setting on an already-paired device has no effect until you re-pair it; there is no mechanism to push updated ACLs to a live role.
+`mqtt_cross_tenant_read` is operator-flippable at runtime, but the value is **read once and baked into the role at pair time**. Changing the setting on an already-paired device has no effect until you re-pair it. There is no mechanism to push updated ACLs to a live role.
 
 ### Pair flow, step by step
 
@@ -197,7 +197,7 @@ The restart publish is best-effort - a failure is logged as a warning, not an er
 | 8883 | password | pre-pair (plain MQTT, password auth) |
 | 8884 | mTLS | post-pair (certificate auth) |
 
-The reverse proxy routes to the matching Mosquitto listener by port; the broker hostname does not change.
+The reverse proxy routes to the matching Mosquitto listener by port. The broker hostname does not change.
 
 ### Idempotent retries
 
@@ -205,7 +205,7 @@ The reverse proxy routes to the matching Mosquitto listener by port; the broker 
 
 ## First connection after pairing
 
-On the post-restart boot the firmware reads `config.json` (port 8884) and the NVS cert, then connects to the mTLS listener with the pushed client cert and key. The broker maps the TLS CN to the dynsec username (`thesada-<tenant>-<device-id>`); that client carries the pre-provisioned role, which supplies the ACLs. No password is exchanged.
+On the post-restart boot the firmware reads `config.json` (port 8884) and the NVS cert, then connects to the mTLS listener with the pushed client cert and key. The broker maps the TLS CN to the dynsec username (`thesada-<tenant>-<device-id>`). That client carries the pre-provisioned role, which supplies the ACLs. No password is exchanged.
 
 ## Alerts after pairing
 
@@ -227,13 +227,13 @@ Pairing a device subscribes its owner to alerts, but only when the tenant has no
 
 Step 5 matters for anything enrolled self-service: a sealed enrollment row left behind would mean the device could never prove itself again, which is a brick short of manual SQL.
 
-The database revoke is the step that matters; the broker rejects the device on its next auth check regardless of whether the dynsec teardown reached the broker. Revoke emits a `device.pair.state_change` audit log (`paired` -> `revoked`, reason `admin_revoke`).
+The database revoke is the step that matters. The broker rejects the device on its next auth check regardless of whether the dynsec teardown reached the broker. Revoke emits a `device.pair.state_change` audit log (`paired` -> `revoked`, reason `admin_revoke`).
 
 The on-device cleanup runs through a shared three-step sequence: publish `mqtt.port 8883`, then `cert.clear`, then `restart`, each separated by a short pause so the firmware's single-slot CLI ring does not drop the next command. Empty command payloads are sent as `{}` rather than zero-length, for SIM7080G modem compatibility.
 
 ## Deleting a device
 
-`POST /admin/devices/{id}/delete` is a hard cascade. The form must echo the device ID back (`confirm_device_id`), checked both client-side and on the server; a mismatch aborts with no deletion. The cascade returns the device to its unpaired, password-auth state and then wipes its data:
+`POST /admin/devices/{id}/delete` is a hard cascade. The form must echo the device ID back (`confirm_device_id`), checked both client-side and on the server. A mismatch aborts with no deletion. The cascade returns the device to its unpaired, password-auth state and then wipes its data:
 
 | # | Step | Notes |
 |---|---|---|
@@ -245,7 +245,7 @@ The on-device cleanup runs through a shared three-step sequence: publish `mqtt.p
 | 5 | Clear the device's enrollment rows | best-effort, so the hardware can enrol again |
 | 6 | Write a tombstone | prevents MQTT ingest re-creating the row |
 
-Step 4's foreign-key cascade drops the device's telemetry, alerts, certificates, and config-snapshot files. The tombstone stops the ingest pipeline from re-creating the device row from a retained broker message after an app restart. The way back is a fresh enrollment or an operator re-pair. Bulk delete runs the identical per-device sequence; a selection that spans more than one tenant is rejected unless the cross-tenant action is explicitly confirmed.
+Step 4's foreign-key cascade drops the device's telemetry, alerts, certificates, and config-snapshot files. The tombstone stops the ingest pipeline from re-creating the device row from a retained broker message after an app restart. The way back is a fresh enrollment or an operator re-pair. Bulk delete runs the identical per-device sequence. A selection that spans more than one tenant is rejected unless the cross-tenant action is explicitly confirmed.
 
 ## Reassigning a device
 
@@ -253,7 +253,7 @@ Reassigning a device to another tenant updates only the `tenant_id` column in th
 
 ## Deleting a tenant
 
-Deleting a tenant runs a single `DELETE FROM tenants`; device rows cascade by foreign key. The `default` tenant cannot be deleted, and a super-admin cannot delete the tenant they are currently impersonating. Delete tenant devices individually (or revoke them) before removing the tenant so their broker-side credentials are cleaned up as part of the per-device teardown.
+Deleting a tenant runs a single `DELETE FROM tenants`. Device rows cascade by foreign key. The `default` tenant cannot be deleted, and a super-admin cannot delete the tenant they are currently impersonating. Delete tenant devices individually (or revoke them) before removing the tenant so their broker-side credentials are cleaned up as part of the per-device teardown.
 
 ## Where this is not the credential
 

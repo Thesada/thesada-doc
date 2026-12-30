@@ -20,7 +20,7 @@ The AXP2101 is the power chip on the LILYGO T-SIM7080-S3. It takes USB or solar 
 <!-- claim: repo=thesada-fw file=lib/thesada-mod-powermanager/src/PowerManager.cpp match="volIdx = XPOWERS_AXP2101_CHG_VOL_4V4;" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ups_policy.h match="PMU_SHUTDOWN_PCT = 10;" -->
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/ups_policy.h match="PMU_VOFF_MV += 3000;" -->
-Every boot the firmware writes these charge settings:
+On a build with `ENABLE_PMU` (every LILYGO build, `esp32-owb-rescue` included) the firmware writes these charge settings on every boot, once the AXP2101 answers:
 
 | Setting | Config key | Default | What the firmware does |
 |---|---|---|---|
@@ -41,7 +41,7 @@ _pmu.setChargeTargetVoltage(XPOWERS_AXP2101_CHG_VOL_4V2);
 
 ## Power Manager (PowerManager)
 
-`PowerManager` manages the AXP2101 PMU on every boot - VBUS power acceptance, battery charging, ADC enable. Requires `ENABLE_PMU` in config.h. Boards without an AXP2101 (bare ESP32-S3 devkits) can disable this module entirely.
+`PowerManager` manages the AXP2101 PMU on every boot - VBUS power acceptance, battery charging, ADC enable. Requires `ENABLE_PMU` in `src/thesada_config.h`. The bare and carrier ESP32-S3 builds, which have no AXP2101, leave it out.
 
 **PMU init - runs unconditionally on every boot:**
 
@@ -94,7 +94,7 @@ The heartbeat LED is always available (core, not a module). It supports two back
 }
 ```
 
-**Implementation:** `HeartbeatLED` lives in `lib/thesada-core/src/HeartbeatLED.cpp` (always compiled). `PowerManager` opens `Wire1` (SDA=15, SCL=7) for the AXP2101, independent of `Wire` (I2C bus 0, used by ADS1115). HeartbeatLED calls `PowerManager` when the PMU is up, and a GPIO pin otherwise. No RTOS tasks or timers; LED state is managed in `loop()`.
+**Implementation:** `HeartbeatLED` lives in `lib/thesada-core/src/HeartbeatLED.cpp` (always compiled). `PowerManager` opens `Wire1` (SDA=15, SCL=7) for the AXP2101, independent of `Wire` (I2C bus 0, used by ADS1115). HeartbeatLED calls `PowerManager` when the PMU is up, and a GPIO pin otherwise. No RTOS tasks or timers. LED state is managed in `loop()`.
 
 Reference: [Xinyuan-LilyGO/LilyGo-T-SIM7080G](https://github.com/Xinyuan-LilyGO/LilyGo-T-SIM7080G) examples (MIT licence).
 

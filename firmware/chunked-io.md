@@ -112,7 +112,7 @@ loop:
 
 ## Chunked write
 
-`fs.write` / `fs.append` use a binary payload (path, newline, content) that the firmware reads byte-for-byte. They do NOT accept the JSON envelope form - the binary handlers run before the envelope unwrap and would try to parse `{"req_id":...}` as the path. Use the plain form here, and rely on per-device client-side serialization to keep concurrent calls in order; see [Concurrency](#concurrency) below.
+`fs.write` / `fs.append` use a binary payload (path, newline, content) that the firmware reads byte-for-byte. They do NOT accept the JSON envelope form - the binary handlers run before the envelope unwrap and would try to parse `{"req_id":...}` as the path. Use the plain form here, and rely on per-device client-side serialization to keep concurrent calls in order. See [Concurrency](#concurrency) below.
 
 ### First chunk (truncate)
 
@@ -121,7 +121,7 @@ Topic:   <prefix>/cli/fs.write
 Payload: <path>\n<content bytes>
 ```
 
-Opens the file in write mode (`"w"`), truncating any existing content. The first `\n` byte in the payload separates the path from the body; everything after is written verbatim, including additional newlines.
+Opens the file in write mode (`"w"`), truncating any existing content. The first `\n` byte in the payload separates the path from the body. Everything after is written verbatim, including additional newlines.
 
 ### Subsequent chunks (append)
 
@@ -182,7 +182,7 @@ publish <prefix>/cli/config.reload      # config.json
 
 ### Legacy alias
 
-`cli/file.write` is kept as a backward-compatible alias for `cli/fs.write`. Both hit the same bypass path; new clients should use `fs.write`.
+`cli/file.write` is kept as a backward-compatible alias for `cli/fs.write`. Both hit the same bypass path. New clients should use `fs.write`.
 
 ## Payload framing
 
@@ -240,7 +240,7 @@ The firmware's CLI dispatcher serialises per-device: every `cli/<cmd>` arrival d
 Two defences at the client side:
 
 1. **Serialise per device.** Hold one in-flight CLI per `<prefix>`. Next call waits for the previous response (or its timeout) before publishing.
-2. **Correlate by `req_id`.** Use the envelope form for every read; the firmware echoes `req_id` on each response so a late or replay message from a previous call cannot be mistaken for the current one.
+2. **Correlate by `req_id`.** Use the envelope form for every read. The firmware echoes `req_id` on each response so a late or replay message from a previous call cannot be mistaken for the current one.
 
 Both together are belt-and-suspenders. The mutex alone is sufficient when one client owns every CLI emission for a device. The `req_id` filter alone catches retained replays and out-of-order delivery edge cases.
 
@@ -250,7 +250,7 @@ For binary writes (`fs.write` / `fs.append`), only path 1 applies - the envelope
 
 - **Buffer overflow on write**: if `path + '\n' + chunk` exceeds `buffer_in`, the firmware drops the message at the broker subscription path and the response never arrives. Always size chunks against the device's actual `mqtt.buffer_in` (read it via `config.get mqtt.buffer_in`).
 - **Out-of-range read**: if `offset >= total`, the response returns `length=0`, `done=true`, `data=""`. Loop should treat that as a clean end-of-file.
-- **Concurrent writes**: the firmware serialises CLI on its side, but a misbehaved client that fires `fs.write` + `fs.append` without waiting for the per-call response can still interleave content. Single-writer discipline at the client is the operator's job; see [Concurrency](#concurrency) above for the two defence layers.
+- **Concurrent writes**: the firmware serialises CLI on its side, but a misbehaved client that fires `fs.write` + `fs.append` without waiting for the per-call response can still interleave content. Single-writer discipline at the client is the operator's job. See [Concurrency](#concurrency) above for the two defence layers.
 - **Broker disconnect mid-stream**: the file is left in whatever state the partial writes produced. Re-run the whole loop from `fs.write` (truncate) to recover.
 - **Invalid path**: `..` or `//` anywhere in the path returns `"Invalid path"` and aborts before any filesystem call. Same policy on every transport. A path like `/sd/../config.json` is rejected on the `..` rule regardless of which prefix it would have routed to.
 

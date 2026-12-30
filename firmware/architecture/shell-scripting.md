@@ -86,7 +86,7 @@ The `module.status` and `selftest` commands call `Module::status()` and `Module:
 | `lua.load <path>` | Execute Lua file from LittleFS |
 | `lua.reload` | Hot-reload scripts (echoes which scripts are present) |
 
-Paths prefixed with `/sd/` are routed to the SD card; all others go to LittleFS. SD card handling (including `fs.df` SD output) is fully in `SDModule` - Shell.cpp has no SD_MMC or SD includes.
+Paths prefixed with `/sd/` are routed to the SD card. All others go to LittleFS. SD card handling (including `fs.df` SD output) is fully in `SDModule` - Shell.cpp has no SD_MMC or SD includes.
 
 ### Chunked file I/O
 
@@ -132,9 +132,9 @@ Lua 5.3 runtime via the [ESP-Arduino-Lua](https://github.com/sfranzyshen/ESP-Ard
 | `Log.info(msg)` | Log at INFO level (tag: Lua) |
 | `Log.warn(msg)` | Log at WARN level |
 | `Log.error(msg)` | Log at ERROR level |
-| `EventBus.subscribe(event, func)` | Subscribe to named event; func receives a table |
+| `EventBus.subscribe(event, func)` | Subscribe to named event. func receives a table |
 | `MQTT.publish(topic, payload)` | Publish a message to MQTT |
-| `MQTT.subscribe(topic, fn)` | Subscribe to MQTT topic; fn(topic, payload) called on message |
+| `MQTT.subscribe(topic, fn)` | Subscribe to MQTT topic. fn(topic, payload) called on message |
 | `Telegram.broadcast(msg[, code])` | Send message to all configured Telegram chat IDs and publish it as an app alert with `code` (default `telegram`). Returns true/false. |
 | `Telegram.send(chatID, msg)` | Send message to a specific chat ID. Returns true/false. |
 | `JSON.decode(str)` | Parse JSON string into a Lua table |

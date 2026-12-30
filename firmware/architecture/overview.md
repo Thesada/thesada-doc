@@ -8,17 +8,6 @@ description: "Design principles, repository structure, boot sequence, module bas
 
 # Overview
 
-## Design Principles
-
-- **Modular** - each sensor or peripheral is a self-contained module
-- **Config-driven** - compile-time enables via `thesada_config.h`, runtime values via `config.json` on LittleFS
-- **Event-driven** - modules communicate via an internal Event Bus, not direct calls
-- **Self-registering** - adding a module means creating files and a `MODULE_REGISTER()` line - nothing else changes
-- **Resilient** - automatic WiFi to cellular fallback; MQTT queue survives short disconnects
-- **Scriptable** - Lua 5.3 runtime with hot-reloadable rules; no recompile needed for logic changes
-
----
-
 ## Repository Structure
 
 ```
@@ -158,7 +147,7 @@ EventBus::subscribe("temperature", [](JsonObject data) {
 
 | Event | Publisher | Payload |
 |---|---|---|
-| `temperature` | TemperatureModule | `{ "sensors": [ { "name": "x", "address": "...", "temp_c": 18.4 } ] }`; a probe without a reading is `{ "name": "x", "address": "...", "stale": true }` |
+| `temperature` | TemperatureModule | `{ "sensors": [ { "name": "x", "address": "...", "temp_c": 18.4 } ] }`. A probe without a reading is `{ "name": "x", "address": "...", "stale": true }` |
 | `current` | ADS1115Module | `{ "channels": [ { "name": "x", "voltage_v": 0.012, "raw": 123 } ] }` |
 | `battery` | BatteryModule | `{ "present": true, "voltage_v": 3.91, "percent": 35, "charging": false }` |
 | `alert` | TelegramModule | `{ "severity": "warn", "code": "telegram", "message": "alert text [heap=N]" }`, cut to fit 256 bytes (MQTTClient publishes it to `<prefix>/alert`). From 26.12.4 also `{ "severity": "crit", "code": "telegram_failed", "message": "Telegram delivery failed: ..." }` once per break, without the heap note. No `metric`, `value` or `ts`: check they exist before using them |

@@ -7,7 +7,7 @@ description: "Build targets, the release and versioning workflow, and hardware-i
 
 # Build and Field Notes
 
-Build-time and hardware-integration knowledge for `thesada-fw` that does not belong to a single runtime subsystem. Runtime behaviour lives in the other firmware pages; this one holds build targets, the release workflow, and modem-integration notes.
+Build-time and hardware-integration knowledge for `thesada-fw` that does not belong to a single runtime subsystem. Runtime behaviour lives in the other firmware pages. This one holds build targets, the release workflow, and modem-integration notes.
 
 ## Build targets
 
