@@ -235,7 +235,6 @@ You now have a device that boots, connects, and publishes. From here:
 
 - [Build your first module]({{ site.baseurl }}/tutorials/first-module.html) - a sensor
   module of your own, publishing to MQTT, with a Lua rule reacting to it.
-  design decisions behind the firmware, stated as opinions.
 - [Write your own alert rules]({{ site.baseurl }}/firmware/lua-scripting.html) - the Lua
   runtime lets you add rules without recompiling.
 - [Provisioning]({{ site.baseurl }}/firmware/provisioning.html) - the serial-console and

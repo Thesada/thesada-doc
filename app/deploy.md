@@ -47,10 +47,10 @@ Download the `thesada-app` binary from the GitHub Releases page and run it again
 
 ```sh
 # 1. apply migrations (one-shot, exits when done)
-THESADA_DATABASE_URL=postgres://user:pass@db:5432/thesada_app ./thesada-app migrate
+THESADA_DATABASE_URL_MIGRATE=postgres://thesada_app_migrate:pass@db:5432/thesada_app ./thesada-app migrate
 
 # 2. run the server
-THESADA_DATABASE_URL=postgres://user:pass@db:5432/thesada_app \
+THESADA_DATABASE_URL=postgres://thesada_app:pass@db:5432/thesada_app \
 THESADA_MQTT_URL=mqtt://broker:1883 \
 THESADA_COOKIE_SECRET=$(openssl rand -hex 32) \
 ./thesada-app
