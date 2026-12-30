@@ -11,7 +11,7 @@ Reference for every topic a thesada-fw device touches. Use this when wiring up d
 
 ## Topic prefix
 
-Each device has a configured **topic prefix** that anchors every topic it owns. The prefix lives at `mqtt.topic_prefix` in `config.json`; default is `thesada/node`.
+Each device has a configured **topic prefix** that anchors every topic it owns. The prefix lives at `mqtt.topic_prefix` in `config.json`. Default is `thesada/node`.
 
 Two shapes are common in deployments:
 
@@ -20,7 +20,7 @@ Two shapes are common in deployments:
 | 3-tier legacy | `thesada/owb` | Single-tenant deployments. Older firmware defaults. |
 | 4-tier | `thesada/<tenant>/<device>` | Multi-tenant deployments. Tenant slug is the second segment, device name third. |
 
-The firmware does not care which shape you pick - the prefix is opaque to it. The wider Thesada platform parses 4-tier prefixes to route by tenant; standalone deployments work fine with 3-tier.
+The firmware does not care which shape you pick - the prefix is opaque to it. The wider Thesada platform parses 4-tier prefixes to route by tenant. Standalone deployments work fine with 3-tier.
 
 In every section below, `<prefix>` stands for whatever this device's prefix is.
 
@@ -28,7 +28,7 @@ In every section below, `<prefix>` stands for whatever this device's prefix is.
 
 | Topic | Direction | Retained | QoS | When |
 |---|---|---|---|---|
-| `<prefix>/status` | publish | yes | 0 | LWT `offline`; `online` on connect |
+| `<prefix>/status` | publish | yes | 0 | LWT `offline`. `online` on connect |
 | `<prefix>/info` | publish | yes | 0 | Once per connect |
 | `<prefix>/info/retained_topics` | publish | yes | 0 | Once per connect, debounced re-emit on late additions |
 | `<prefix>/sensor/<kind>/<name>` | publish | no | 0 | Per sensor read interval |
@@ -98,7 +98,7 @@ The point: when a device is decommissioned, the retained payloads it owns persis
 
 ## Sensor topics
 
-`<prefix>/sensor/<kind>/<name>` for per-sensor live readings. Payload is the bare value as a string; subscribers parse it as a number when they expect one.
+`<prefix>/sensor/<kind>/<name>` for per-sensor live readings. Payload is the bare value as a string. Subscribers parse it as a number when they expect one.
 
 | Topic shape | Example | Payload |
 |---|---|---|
@@ -126,7 +126,7 @@ The point: when a device is decommissioned, the retained payloads it owns persis
 | `<prefix>/sensor/pwm` | (singleton, PWM boards) | `45` |
 | `<prefix>/cellular/rssi` | (singleton, cellular boards) | `-83` |
 
-Sensors are not retained: the value at any moment is the most recent publish, and a subscriber that joined late reads the next interval. Heap stats publish every 5 minutes; sensor reads follow each module's configured interval (`sensors[].interval_s`, `sht31.interval_s`, etc).
+Sensors are not retained: the value at any moment is the most recent publish, and a subscriber that joined late reads the next interval. Heap stats publish every 5 minutes. Sensor reads follow each module's configured interval (`sensors[].interval_s`, `sht31.interval_s`, etc).
 
 The `current/<name>` and `power/<name>` topics from the ADS1115 module also publish a roll-up payload on `<prefix>/sensor/current` and `<prefix>/sensor/power` for boards that aggregate.
 
@@ -152,13 +152,13 @@ JSON payload, fired when a Lua alert rule matches.
 ```
 
 <!-- claim: repo=thesada-app file=pkg/mqtt/mqtt_ingest.go match="alert dropped: bad or missing severity" -->
-Severity is one of `info`, `warn`, `crit`. The platform reads `severity`, `code` and `message` and stores the raw payload alongside; a payload that is not JSON, or whose `severity` is outside those three values, is dropped at ingest with a warning. The `free_heap` field is the firmware's last sampled free heap at alert-publish time; useful when triaging whether an alert misfired during a low-heap period.
+Severity is one of `info`, `warn`, `crit`. The platform reads `severity`, `code` and `message` and stores the raw payload alongside. A payload that is not JSON, or whose `severity` is outside those three values, is dropped at ingest with a warning. The `free_heap` field is the firmware's last sampled free heap at alert-publish time. Useful when triaging whether an alert misfired during a low-heap period.
 
 Cellular boards mirror alerts on the same topic via the cellular module's queue when WiFi is down, so subscribers do not need a separate cellular alert path.
 
 ### `<prefix>/status/ota`
 
-JSON state events. Published on every OTA code path so operators can drive dashboards without watching serial. Not retained; the broker only holds rolling status while an OTA is in flight.
+JSON state events. Published on every OTA code path so operators can drive dashboards without watching serial. Not retained. The broker only holds rolling status while an OTA is in flight.
 
 ```json
 {"state":"updating","version":"x.y.z"}
@@ -170,7 +170,7 @@ JSON state events. Published on every OTA code path so operators can drive dashb
 | `state` | Meaning | `reason` field |
 |---|---|---|
 | `updating` | Manifest fetched and a flash is in progress. | not present |
-| `up-to-date` | Manifest matches the running version; nothing to do. | not present |
+| `up-to-date` | Manifest matches the running version. Nothing to do. | not present |
 | `refused` | OTA aborted before the download started. | one of `no-transport`, `no-manifest-url`, `no-ca`, `heap-low`, `manifest-fetch-failed`, `fled-release`, and `insecure-url` from 26.11.6 |
 | `failed` | Download or flash phase failed. | free-form short string |
 
@@ -203,11 +203,12 @@ Retained JSON with the result of the last queued Telegram send, over all chats. 
 | `status` | `200` when every chat got it, the last failed POST's status, or `0` when no POST failed but a chat was skipped. `-1` failed connect or handshake, `-2` no status line (deadline or peer closed), `-3` reply not HTTP |
 | `tls_err` | code of the last failed connect in this send, kept when a later chat failed for another reason. `-1` TCP connect failed or the handshake ran past 8 s, `-32512` (`-0x7F00`) handshake out of memory, `-9984` (`-0x2700`) chain did not verify, `0` with `reason` `tls` means the name did not resolve inside the connect |
 | `reason` | `none`, `wifi_down`, `heap_low`, `no_bot_token`, `bad_chat_id`, `dns`, `no_chats`, `http`, `tls`, `no_reply` |
+| `attempts` | attempts the send took, 0 to 5 (0 when WiFi was down on every pass it ran), from the release after 26.12.6. The topic shows the final result only, see [Delivery status]({{ site.baseurl }}/firmware/architecture/alerts.html#delivery-status) |
 | `uptime_s` | uptime when the send finished |
 
 ## CLI bridge
 
-The firmware subscribes to `<prefix>/cli/#` so any topic under it is treated as a command. Topic suffix is the command name; payload is the argument string. Responses go to `<prefix>/cli_response`, which deliberately sits outside the `cli/` segment so it cannot match the input wildcard - this matters over cellular, where the broker would otherwise echo every response straight back to the device.
+The firmware subscribes to `<prefix>/cli/#` so any topic under it is treated as a command. Topic suffix is the command name. Payload is the argument string. Responses go to `<prefix>/cli_response`, which deliberately sits outside the `cli/` segment so it cannot match the input wildcard - this matters over cellular, where the broker would otherwise echo every response straight back to the device.
 
 ### Inbound: `<prefix>/cli/<command>`
 
@@ -298,9 +299,9 @@ The firmware connects with one of:
 - **Username + password** from `config.json` `mqtt.user` / `mqtt.password`. The fallback path used by unpaired devices.
 - **mTLS client certificate** stored in NVS. When both halves are present and pair, `cert.apply` reboots the device onto the cert as identity (no username, no password). The broker maps the certificate CN onto the MQTT username via `use_identity_as_username`, so the connection arrives as if the device had logged in with username = CN.
 
-Which auth the session used also decides what the `cli/` bridge will run. A certificate session reaches every command; a password session reaches only what pairing and recovery need, and anything else answers `Denied: not permitted on this connection`. See [CLI Reference](cli-reference.html#how-to-invoke-a-command).
+Which auth the session used also decides what the `cli/` bridge will run. A certificate session reaches every command. A password session reaches only what pairing and recovery need, and anything else answers `Denied: not permitted on this connection`. See [CLI Reference](cli-reference.html#how-to-invoke-a-command).
 
-ACLs live on the broker side via the Mosquitto dynamic-security plugin. Per-device pairing creates a role scoped to `<prefix>/#` plus the device's `homeassistant/...` discovery namespace. Operators wire those out of band; the firmware does not configure ACLs.
+ACLs live on the broker side via the Mosquitto dynamic-security plugin. Per-device pairing creates a role scoped to `<prefix>/#` plus the device's `homeassistant/...` discovery namespace. Operators wire those out of band. The firmware does not configure ACLs.
 
 ## Putting it together
 
@@ -316,7 +317,7 @@ For Home Assistant discovery on a single device:
 mosquitto_sub -v -t 'homeassistant/sensor/thesada-dcb4d91acd28/#'
 ```
 
-For a tenanted multi-device deployment, the wider `thesada/#` works at the broker layer; combine with broker-side ACLs to scope by tenant.
+For a tenanted multi-device deployment, the wider `thesada/#` works at the broker layer. Combine with broker-side ACLs to scope by tenant.
 
 To inspect what one device retains right now:
 

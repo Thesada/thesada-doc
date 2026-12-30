@@ -33,7 +33,7 @@ Add the `sht31` section to `config.json`:
 }
 ```
 
-- `enabled` - optional modules are off unless this is `true`; without it the sensor never initializes
+- `enabled` - optional modules are off unless this is `true`. Without it the sensor never initializes
 - `sda` / `scl` - I2C pins (Freenove S3: SDA=11, SCL=12)
 - `address` - I2C address in decimal (0x44 = 68, 0x45 = 69)
 - `interval_s` - read interval in seconds

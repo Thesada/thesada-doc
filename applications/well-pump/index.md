@@ -9,22 +9,9 @@ description: "Open-source water well pump monitor. Watches your well pump for dr
 
 {% include parts.md current="applications" %}
 
-> **On the bench, not in the field yet.** This monitor is still being designed. Want your well watched? Start at [hit-con.ca/monitoring](https://hit-con.ca/monitoring/).
+> **On the bench, not in the field yet.** This monitor is still being designed.
 
 Monitors a water well pump and its pressure tank: is the pump running, is it running dry, is it short cycling, and is the pump house about to freeze. It sends an alert to your phone before a small problem becomes a burnt-out pump or a burst pipe. Open source, about $57 CAD in parts, no cloud subscription.
-
----
-
-## The Problem
-
-A submersible well pump fails silently. Common failure modes:
-
-- **Short cycling:** The pump turns on and off too frequently - usually means the pressure tank has lost its air charge (waterlogged) or you have a leak somewhere. This kills pump motors. By the time you notice low water pressure, the pump may already be damaged.
-- **Pump seizure:** Motor draws excessive current or zero current. Either way, no water.
-- **Running dry:** The water level drops below the pump intake (drought, a heavy draw, a failing well). The pump keeps spinning with no water to move and no water to cool it. A few minutes of this can destroy the motor.
-- **Freeze risk:** In an unheated pump house or exposed plumbing, the pressure tank and lines can freeze. By the time you notice, pipes have burst.
-
-None of these are visible without instrumentation. The goal is to detect all three conditions and alert via Telegram before they cause damage.
 
 ---
 
@@ -184,43 +171,3 @@ Same controller as OWB monitor (LILYGO T-SIM7080-S3):
 | 1-Wire (DS18B20) | GPIO12 |
 | I2C SDA (ADS1115) | GPIO1 |
 | I2C SCL (ADS1115) | GPIO2 |
-
-
-
----
-
-## Sourcing
-
-| Source | Parts |
-|---|---|
-| AliExpress | SCT-013-030, pressure transducer (search "0-100 PSI 0.5-4.5V 1/4 NPT"), DS18B20, ADS1115 |
-| Local hardware store | 1/4" NPT brass tee, Teflon tape |
-
-Order the pressure transducer early - AliExpress lead time is 2-4 weeks. Verify the thread is 1/4" NPT (not BSP) before ordering. Most North American pressure tanks use NPT threads.
-
----
-
-## FAQ
-
-**How do I know if my well pump is running?** Clamp a current sensor around one hot wire at the control box. Current above about 1 A means the pump runs. This monitor logs every start and stop, so you also see how long and how often it runs.
-
-**Can I detect a dry well before the pump burns out?** Yes, by its current. A pump with no water draws noticeably less than its normal running current. See dry-run detection above.
-
-**What is short cycling and why does it matter?** The pump starts and stops many times an hour, usually because the pressure tank lost its air charge. Every start wears the motor. Counting starts per hour catches it early.
-
-**Does it need internet or a cloud account?** It needs a network to send alerts: Wi-Fi, or LTE-M on the cellular board when the pump house has no Wi-Fi. There is no cloud subscription. Data goes to your own app or Home Assistant.
-
----
-
-## Open Items
-
-- [ ] Verify pump rated current draw at 240V (sets the alert threshold)
-- [ ] Confirm 1/4" NPT thread on existing gauge port
-- [ ] Decide: standalone node or shared with another module's node (depends on
-      physical distance between the deployment sites)
-- [ ] Determine short-cycle threshold (starts per hour) from baseline
-      data after deployment
-
----
-
-> **On the bench, not in the field yet.** This monitor is still being designed. Want your well watched? Start at [hit-con.ca/monitoring](https://hit-con.ca/monitoring/).

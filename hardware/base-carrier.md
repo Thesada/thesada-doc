@@ -16,19 +16,7 @@ description: "The Thesada base carrier, fabricated as v0.1, files for v0.2: a sh
 
 ![The carrier under a LILYGO T-SIM7080G-S3 on stacking pins, inside the white printed node case]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.webp)
 
-The photo shows the fabricated board, a v0.1 with D2 removed, under a LILYGO T-SIM7080G-S3 in the [node case]({{ site.baseurl }}/hardware/node-case.html).
-
----
-
-## Revisions
-
-| Revision | What changed |
-|---|---|
-| v0.1 | Came back from the fab, was assembled and tested. Testing found that D2, a BZT52C5V6 Zener, did not belong, and it was removed by hand. The board in the photo |
-| v0.2 | D2 removed from the design. Not fabricated yet. **The revision to build** |
-
-<!-- claim: repo=thesada-hw file=README.md match="v0\.1 came back from the fab, was assembled and tested, and dropped one part\nthat did not belong \(D2\)\. v0\.2 is that fix and the revision to build\." -->
-<!-- claim: repo=thesada-hw file=base-carrier-v0.2/BOM_base-carrier-v0.2.csv absent="BZT52C5V6" -->
+The photo shows the fabricated board, a v0.1, under a LILYGO T-SIM7080G-S3 in the [node case]({{ site.baseurl }}/hardware/node-case.html).
 
 ---
 

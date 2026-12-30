@@ -24,7 +24,7 @@ Every shell command registered by the firmware. The same handler runs on every t
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/ws_grant_policy.h match="WS_GRANT_TTL_MS = 30000UL;" -->
 **WebSocket** at `ws://<device-ip>/ws/serial?token=<token>`. Same line-based protocol. Get the token first from `GET /api/ws/token` with Basic or Bearer auth, then connect from the same IP within 30 s. The token works once, and an upgrade without a valid one answers `401`. See [Config & Web UI]({{ site.baseurl }}/firmware/architecture/config-web.html).
 
-**MQTT** via the device's `cli/` bridge. Publish the command to `<topic_prefix>/cli/<command>`; payload is the argument string (empty for argless commands). The response lands on `<topic_prefix>/cli_response` as a JSON object.
+**MQTT** via the device's `cli/` bridge. Publish the command to `<topic_prefix>/cli/<command>`. Payload is the argument string (empty for argless commands). The response lands on `<topic_prefix>/cli_response` as a JSON object.
 
 ```bash
 # argless command
@@ -54,22 +54,22 @@ Response shape:
 
 | Shell limit | Value |
 |---|---|
-| Line | 1023 bytes, 16 words; past either, the line is refused and nothing runs |
-| Nesting | 2 levels: the outer command plus one console line typed while it blocks (OTA, `net.http`, cellular waits); a third is refused with `Shell busy (nested command) - not run` |
+| Line | 1023 bytes, 16 words. Past either, the line is refused and nothing runs |
+| Nesting | 2 levels: the outer command plus one console line typed while it blocks (OTA, `net.http`, cellular waits). A third is refused with `Shell busy (nested command) - not run` |
 
 `config.set` and `secret.set` (from the second argument), `fs.write` and `fs.append` (from the second argument), and `cell.at`, `lora.send` and `lua.exec` (from the first argument) take their value as the rest of the line. Inner spaces and tabs are kept, trailing ones cut. A value that must end in whitespace is quoted. `config.set` and `secret.set` strip one pair of quotes, the other commands keep them (`fs.write` writes them to the file). File content that must end in whitespace goes through the [chunked write]({{ site.baseurl }}/firmware/chunked-io/) instead.
 
-Over MQTT the command surface depends on how the broker session authenticated. An mTLS session reaches every command on this page; a session on the shared password credential reaches only what pairing and recovery need:
+Over MQTT the command surface depends on how the broker session authenticated. An mTLS session reaches every command on this page. A session on the shared password credential reaches only what pairing and recovery need:
 
 | Session auth | Command surface |
 |---|---|
 | Client certificate | every command below |
 | Password | `cert.set`, `cert.apply`, `cert.info`, `secret.set` (provisioning fields only), `restart`, `version`, `chip.info`, `heap`, and `config.set mqtt.port <1-65535>` |
-| Password, stored cert broken | additionally `cert.clear` |
+| Password, stored cert broken | also `cert.clear` |
 
-Anything else on a password session answers `ok: false` with `Denied: not permitted on this connection`. `config.set mqtt.port` is additionally value-checked on both session types: a value that is not a bare decimal port in 1-65535 is refused rather than stored, because `config.set` writes what it is handed and a junk port strands the device at its next reload. Serial and the WebSocket terminal are not gated.
+Anything else on a password session answers `ok: false` with `Denied: not permitted on this connection`. `config.set mqtt.port` is also value-checked on both session types: a value that is not a bare decimal port in 1-65535 is refused rather than stored, because `config.set` writes what it is handed and a junk port strands the device at its next reload. Serial and the WebSocket terminal are not gated.
 
-A command line longer than the MQTT 256-char buffer should be sent over the WebSocket terminal instead. The chunked file I/O commands (`fs.cat` with offset, `fs.write`) have their own MQTT contract so the wire payload stays small; see [Chunked I/O](#chunked-file-io) below.
+A command line longer than the MQTT 256-char buffer should be sent over the WebSocket terminal instead. The chunked file I/O commands (`fs.cat` with offset, `fs.write`) have their own MQTT contract so the wire payload stays small. See [Chunked I/O](#chunked-file-io) below.
 
 ### Request correlation
 
@@ -101,7 +101,7 @@ Envelope rules:
 - Any other top-level field is ignored.
 - A payload that is not JSON, or JSON without `req_id`/`args`, is treated as the literal command argument. Plain-payload clients keep working unchanged.
 
-Binary protocols (`fs.write`, `fs.append`, `cert.set`) read the raw payload directly and do not accept the JSON envelope. Use them without wrapping; correlation in those cases relies on per-device serialization at the client.
+Binary protocols (`fs.write`, `fs.append`, `cert.set`) read the raw payload directly and do not accept the JSON envelope. Use them without wrapping. Correlation in those cases relies on per-device serialization at the client.
 
 ## Command groups
 
@@ -171,7 +171,7 @@ Runs each module's `selftest` hook in registration order. Modules report their i
 
 ### sleep
 
-Inspect the SleepManager state: configured deep-sleep schedule, boot count since last hard reset, wake reason of the most recent boot. Read-only; sleep behavior is configured via `config.set sleep.*`.
+Inspect the SleepManager state: configured deep-sleep schedule, boot count since last hard reset, wake reason of the most recent boot. Read-only. Sleep behavior is configured via `config.set sleep.*`.
 
 ### console.mode
 
@@ -183,11 +183,11 @@ console.mode normal      # logs mirror to the serial console (default)
 console.mode command     # logs suppressed from serial; framed command output
 ```
 
-In `command` mode the firmware stops mirroring async log lines to the serial console (the ring buffer and the WebSocket terminal still receive every line) and terminates each command response with a frame marker carrying a sequence number. A program driving the serial console - the bench test harness, for example - then reads clean, self-delimiting command output instead of racing interleaved log lines. The mode only affects the serial console; the MQTT and WebSocket command transports are unchanged.
+In `command` mode the firmware stops mirroring async log lines to the serial console (the ring buffer and the WebSocket terminal still receive every line) and terminates each command response with a frame marker carrying a sequence number. A program driving the serial console - the bench test harness, for example - then reads clean, self-delimiting command output instead of racing interleaved log lines. The mode only affects the serial console. The MQTT and WebSocket command transports are unchanged.
 
 ## Filesystem
 
-Filesystem commands resolve the backing filesystem from a path prefix. The default backing is LittleFS; the SD module registers `/sd` at boot so paths starting with `/sd/` (or the bare prefix `/sd`) route to the SD card.
+Filesystem commands resolve the backing filesystem from a path prefix. The default backing is LittleFS. The SD module registers `/sd` at boot so paths starting with `/sd/` (or the bare prefix `/sd`) route to the SD card.
 
 ```text
 fs.ls /             # LittleFS root
@@ -213,7 +213,7 @@ fs.ls /sd            # SD card root
 Print a text file. Two modes:
 
 - **Line-by-line** (serial / WebSocket): `fs.cat <path>` prints the whole file, one line per output frame.
-- **Chunked** (MQTT only): `fs.cat <path> <offset> <length>` returns a JSON envelope with `offset`, `length`, `total`, `done`, and `data` fields. Use this from any client that needs to read a file larger than the MQTT response buffer; loop until `done=true`. Works against both `/` (LittleFS) and `/sd/` (SD card) paths.
+- **Chunked** (MQTT only): `fs.cat <path> <offset> <length>` returns a JSON envelope with `offset`, `length`, `total`, `done`, and `data` fields. Use this from any client that needs to read a file larger than the MQTT response buffer. Loop until `done=true`. Works against both `/` (LittleFS) and `/sd/` (SD card) paths.
 
 ### fs.rm
 
@@ -235,7 +235,7 @@ Same shape as `fs.write` but appends instead of truncating. The same read-back r
 
 ### fs.mv
 
-Rename or move a file. `fs.mv <src> <dst>`. Both paths must resolve to the same filesystem; a move between LittleFS and `/sd` is refused with `Cannot move between filesystems`.
+Rename or move a file. `fs.mv <src> <dst>`. Both paths must resolve to the same filesystem. A move between LittleFS and `/sd` is refused with `Cannot move between filesystems`.
 
 ### fs.df
 
@@ -263,7 +263,7 @@ config.set sleep.sleep_s 900
 config.set telegram.enabled false
 ```
 
-The value is parsed as JSON: bare strings need to be quoted, booleans and numbers do not. The save + reload happens atomically; a write that fails to parse leaves the live config untouched.
+The value is parsed as JSON: bare strings need to be quoted, booleans and numbers do not. The save + reload happens atomically. A write that fails to parse leaves the live config untouched.
 
 `config.set` both creates and updates: a missing intermediate object is materialised on the fly, so `config.set newsection.nested.key "v"` works without seeding the parents first.
 
@@ -284,7 +284,7 @@ config.del test
 ```
 
 Delete a config key, persisted immediately. A dotted key removes that
-member; an array slot is set to `null` instead of removed so sibling
+member. An array slot is set to `null` instead of removed so sibling
 indices stay stable. A bare section name deletes the whole top-level
 section. Main use is residue cleanup: a key whose type changed between
 releases (bool to object, say) blocks `config.set` on its subkeys until
@@ -328,7 +328,7 @@ secret.set mqtt.password s3cret-value
 secret.set wifi.password:HomeNet "pass with spaces"
 ```
 
-Stores the value in NVS and reports `secret stored in NVS`. Values with spaces can be double-quoted; the quotes are stripped. Takes effect on the next use of the credential (next MQTT reconnect, next WiFi join) - no restart needed for MQTT since credentials are resolved per connect attempt. Unknown field names are rejected.
+Stores the value in NVS and reports `secret stored in NVS`. Values with spaces can be double-quoted. The quotes are stripped. Takes effect on the next use of the credential (next MQTT reconnect, next WiFi join) - no restart needed for MQTT since credentials are resolved per connect attempt. Unknown field names are rejected.
 
 Use a serial console or the web app's device secrets page for this command - the web app's raw MQTT console cannot send it (the shell needs a newline-terminated payload the console does not produce). Publishing to `cli/secret.set` with a raw MQTT client works if the payload ends in a newline.
 
@@ -355,7 +355,7 @@ Erases the NVS entry. The field falls back to its `config.json` value, or empty 
 
 ## Network
 
-The `net.*` commands route by active transport. With WiFi up they use the WiFi stack; with WiFi down and cellular up they fall back to the modem so they keep working on the cellular leg.
+The `net.*` commands route by active transport. With WiFi up they use the WiFi stack. With WiFi down and cellular up they fall back to the modem so they keep working on the cellular leg.
 
 ### net.ip
 
@@ -370,7 +370,7 @@ which is the answer. Blocks the shell for the scan duration (about 3 s).
 
 ### net.ping
 
-Resolve a hostname and report its IP. Pure DNS check; does not actually ICMP-ping (LittleFS firmware does not ship a raw socket layer). With WiFi up the resolve goes through the WiFi DNS stack; with WiFi down it uses the cellular modem DNS instead. The output notes which transport carried the resolve.
+Resolve a hostname and report its IP. Pure DNS check. Does not actually ICMP-ping (LittleFS firmware does not ship a raw socket layer). With WiFi up the resolve goes through the WiFi DNS stack. With WiFi down it uses the cellular modem DNS instead. The output notes which transport carried the resolve.
 
 ```text
 net.ping mqtt.example.com
@@ -401,7 +401,7 @@ Print the live MQTT state: broker, port, connection state, the transport current
 
 ### net.http
 
-HTTPS GET against a URL, routed by active transport: WiFi up uses `HTTPClient` over `WiFiClientSecure` with the CA loaded from `/ca.crt`; WiFi down with cellular up runs the same TLS on the ESP32 over a plain modem TCP socket. Prints the status code, body length, and the first 1 KB of the body as a preview.
+HTTPS GET against a URL, routed by active transport: WiFi up uses `HTTPClient` over `WiFiClientSecure` with the CA loaded from `/ca.crt`. WiFi down with cellular up runs the same TLS on the ESP32 over a plain modem TCP socket. Prints the status code, body length, and the first 1 KB of the body as a preview.
 
 ```text
 net.http https://ota.example.com/latest/firmware.json
@@ -438,7 +438,7 @@ Prints partition layout (running slot vs target slot), rollback state, last OTA 
 
 ## Certificates
 
-Per-device mTLS client certificate stored in NVS, separate from `config.json` so a factory reset of config does not wipe the cert. PEM-encoded; ECDSA P-256 keys + certs fit comfortably in the 4000-byte NVS blob limit.
+Per-device mTLS client certificate stored in NVS, separate from `config.json` so a factory reset of config does not wipe the cert. PEM-encoded. ECDSA P-256 keys + certs fit comfortably in the 4000-byte NVS blob limit.
 
 ### cert.set
 
@@ -537,7 +537,7 @@ ap_ssid: thesada-0123456789ab-setup
 
 - `device_id` - `thesada-` plus 12 lowercase hex digits of the factory MAC. Stable across reboots and config resets.
 - `pubkey` - the Ed25519 public key as lowercase hex. The private half is never printed by any command.
-- `node_name` - the name used for the MQTT clientId: `device.name` from `config.json` when set, otherwise `device_id`. Home Assistant discovery does not read it; that is keyed on `device_id` alone.
+- `node_name` - the name used for the MQTT clientId: `device.name` from `config.json` when set, otherwise `device_id`. Home Assistant discovery does not read it. That is keyed on `device_id` alone.
 - `factory-provisioned` - `true` once the device holds an mTLS client certificate.
 - `ap_password` - the fallback AP passphrase state, one of `set`, `default`, `too-short`, `absent`. Never the value. Anything but `set` means the AP refuses to start.
 - `ap_ssid` - the SSID the fallback AP would broadcast.
@@ -551,7 +551,7 @@ identity.reset --yes
 identity erased - rebooting to regenerate
 ```
 
-Wipes the keypair and the device id from NVS, then reboots so the next boot mints a fresh pair. The `--yes` argument is required; without it the command prints its usage line and does nothing.
+Wipes the keypair and the device id from NVS, then reboots so the next boot mints a fresh pair. The `--yes` argument is required. Without it the command prints its usage line and does nothing.
 
 Destructive: the new public key is a new identity, so anything that trusted the old one has to be re-paired. A rescue build refuses the command outright (`identity: this build cannot mint - reset would leave no identity`), because erasing on an image that cannot mint would leave the unit with no identity at all.
 
@@ -563,11 +563,11 @@ A curated subset of the IDF `CONFIG_*` keys that affect boot behavior, OTA, mbed
 
 ### module.list
 
-List every module compiled into the firmware, with an enabled flag (`[x]` enabled, `[ ]` compiled but disabled at runtime). Disabled modules cost no flash beyond the symbol table; the `#ifdef ENABLE_*` guards in each module compile to empty translation units when their flag is off.
+List every module compiled into the firmware, with an enabled flag (`[x]` enabled, `[ ]` compiled but disabled at runtime). Disabled modules cost no flash beyond the symbol table. The `#ifdef ENABLE_*` guards in each module compile to empty translation units when their flag is off.
 
 ### module.status
 
-Each module reports a one-line health string. Format is module-specific; common entries cover last successful operation, error counter, and any retry / cooldown state.
+Each module reports a one-line health string. Format is module-specific. Common entries cover last successful operation, error counter, and any retry / cooldown state.
 
 ## Temperature
 
@@ -596,7 +596,7 @@ Print the radio config and last-RX stats: `freq`, `sf`, `bw`, `power`, whether i
 
 ### lora.listen
 
-Toggle continuous receive. `lora.listen on` arms RX; `lora.listen off` drops to standby. With no argument it reports the current state.
+Toggle continuous receive. `lora.listen on` arms RX. `lora.listen off` drops to standby. With no argument it reports the current state.
 
 ### lora.rssi
 
@@ -608,7 +608,7 @@ From 26.12.4, on builds with the Telegram module.
 
 ### telegram.test
 
-Runs one `getMe` to the Telegram API on the same TLS client and path a send uses. Sends no message. Like a send, it closes the MQTT session first unless `tls.psram` is on, so read the result after the reconnect. `--no-yield` keeps the MQTT session up, to see whether the handshake fits beside it.
+Runs one `getMe` to the Telegram API on the same TLS client and path a send uses. Sends no message. Like a send, it closes the MQTT session first when no free internal block of 40 KB is left, unless `tls.psram` is on and PSRAM has a free block of 40 KB, so read the result after the reconnect. `--no-yield` keeps the MQTT session up, to see whether the handshake fits beside it.
 
 ```text
 telegram.test
@@ -636,7 +636,7 @@ Prints the result of the last `telegram.test`: `http`, `tls_err` (`-1` TCP conne
 
 ### lua.exec
 
-Execute a string of Lua against the live runtime. Multi-line bodies arrive as a single argument; quote them or use the MQTT path which preserves newlines.
+Execute a string of Lua against the live runtime. Multi-line bodies arrive as a single argument. Quote them or use the MQTT path which preserves newlines.
 
 ```text
 lua.exec print(2 + 2)
@@ -649,7 +649,7 @@ Run a Lua file from LittleFS. `lua.load /scripts/test.lua`.
 
 ### lua.reload
 
-Re-runs `/scripts/main.lua` then `/scripts/rules.lua`, in that order, after re-creating the Lua state. Any other file needs an explicit `lua.load`. Used after `fs.write` or a config update; no reboot needed.
+Re-runs `/scripts/main.lua` then `/scripts/rules.lua`, in that order, after re-creating the Lua state. Any other file needs an explicit `lua.load`. Used after `fs.write` or a config update. No reboot needed.
 
 ## Chunked file I/O
 
@@ -674,7 +674,7 @@ while :; do
 done
 ```
 
-`mosquitto_pub` returns nothing; the response arrives on `<prefix>/cli_response`, so the subscriber has to be listening before the publish. The `req_id` is what tells this response apart from any other in flight, see [Request correlation](#request-correlation).
+`mosquitto_pub` returns nothing. The response arrives on `<prefix>/cli_response`, so the subscriber has to be listening before the publish. The `req_id` is what tells this response apart from any other in flight, see [Request correlation](#request-correlation).
 
 The response envelope:
 
@@ -690,7 +690,7 @@ The response envelope:
 }
 ```
 
-Writes are pushed in a single payload (no chunking on the write path); the MQTT broker's max message size sets the upper bound. For larger writes use the WebSocket terminal which has no per-line cap beyond the underlying frame size.
+Writes are pushed in a single payload (no chunking on the write path). The MQTT broker's max message size sets the upper bound. For larger writes use the WebSocket terminal which has no per-line cap beyond the underlying frame size.
 
 ## Adding new commands
 

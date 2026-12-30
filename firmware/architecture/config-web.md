@@ -151,7 +151,7 @@ side effect so the rule covers them.
 - Replays last 50 log lines on connect (server-side ring buffer) - terminal is never blank
 - Streams all firmware log lines in real time after replay
 - Log level filter: ALL / INF / WRN / ERR / DBG (client-side, 500-line ring buffer)
-- Clear button; auto-reconnects on disconnect
+- Clear button. Auto-reconnects on disconnect
 - WebSocket auth: see below
 - Token auth: dashboard uses `POST /api/login` to get a Bearer token stored in sessionStorage. Token persists across page refreshes, cleared on tab close or device reboot.
 
@@ -174,7 +174,7 @@ side effect so the rule covers them.
 3. The device checks the upgrade during the handshake, before a client exists. A narrowed `shell.mode` refuses it first (`web.ws_rejected reason=shell_mode`), then a missing `token` (`reason=no_token`), then a token that is unknown, expired, already used or from another IP (`reason=bad_token`). A refused upgrade answers `401`. A match spends the token, so a second connection with it fails.
 4. `WS_EVT_CONNECT` only runs for an upgrade that passed, and replays the log ring.
 
-The same flow with curl is in [API & Security]({{ site.baseurl }}/firmware/testing/api-security.html).
+
 
 **WebSocket / serial terminal commands:** all Shell built-ins (see Shell & Scripting page). Type `help` for the full list.
 
@@ -182,7 +182,7 @@ The same flow with curl is in [API & Security]({{ site.baseurl }}/firmware/testi
 
 ## SD Card Logging
 
-Logs sensor events as CSV. On boot the module scans for the highest-numbered existing `/logNNN.csv` and resumes appending to it if it is under `sd.max_file_kb`; otherwise it opens the next free slot. Rotation is size-triggered only, never per-boot - a frequently-rebooting device no longer piles up near-empty log files.
+Logs sensor events as CSV. On boot the module scans for the highest-numbered existing `/logNNN.csv` and resumes appending to it if it is under `sd.max_file_kb`. Otherwise it opens the next free slot. Rotation is size-triggered only, never per-boot - a frequently-rebooting device no longer piles up near-empty log files.
 
 **File naming:** `/log001.csv`, `/log002.csv`, ... up to `/log999.csv`.
 
@@ -190,7 +190,7 @@ Logs sensor events as CSV. On boot the module scans for the highest-numbered exi
 
 **Subscribed sensors:** `temperature`, `current`, `battery`. Each event publishes one CSV row. The `battery` row carries `{"present":true,"voltage_v":4.18,"percent":100,"charging":false}` - useful for outage debriefs since battery voltage is the only persistent post-mortem record.
 
-Timestamp is ISO 8601 UTC (`2026-03-22T14:32:00Z`) when NTP is synced; falls back to `ms/<millis>` before sync.
+Timestamp is ISO 8601 UTC (`2026-03-22T14:32:00Z`) when NTP is synced. Falls back to `ms/<millis>` before sync.
 
 **Logrotate config** (`config.json`):
 ```json
@@ -236,4 +236,4 @@ All `Log::info/warn/error` calls write to:
 [INF][2026-03-22T14:32:00Z][TAG] message
 ```
 
-The timestamp is inserted between the log level and the tag. `Log::write()` checks `time(nullptr)` on every call; the format switches automatically once the clock is set. Run the `net.ntp` shell command to see the current sync status and whether log timestamps are active.
+The timestamp is inserted between the log level and the tag. `Log::write()` checks `time(nullptr)` on every call. The format switches automatically once the clock is set. Run the `net.ntp` shell command to see the current sync status and whether log timestamps are active.

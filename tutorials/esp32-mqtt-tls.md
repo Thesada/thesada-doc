@@ -232,59 +232,6 @@ The username on this listener is the CN `esp32-demo`, so the ACL grants it `devi
 
 Both listeners can run side by side: 8883 with a password for devices that have no certificate yet, 8884 for those that do.
 
-## 7. How Thesada does it
-
-<!-- claim: repo=thesada-fw file=platformio.ini match="knolleary/PubSubClient" -->
-[Thesada](https://github.com/Thesada/thesada-fw) is an open-source ESP32 firmware built on Arduino-ESP32 and PubSubClient. Everything in this section is read from the firmware source.
-
-<!-- claim: repo=thesada-fw file=src/thesada_config.h match="#define MQTT_TLS  true" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="cfg\[\"mqtt\"\]\[\"port\"\]            \| 8883;" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="if \(LittleFS.exists\(\"/ca.crt\"\)\) \{" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="_caCert    = OTA_CA_PROGMEM;" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="mqtt.tls_refused reason=no_ca allow_insecure=unset" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="connect\(brokerIp, _brokerPort, _brokerHost" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="cfg\[\"mqtt\"\]\[\"buffer_in\"\]  \| 4096;" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="_client.setBufferSize\(_bufferIn\);" -->
-
-| Piece | Thesada |
-|---|---|
-| TLS | on at compile time, default port 8883 from `mqtt.port` |
-| CA | `/ca.crt` on the LittleFS partition, a PEM file, so a private CA is one file and no rebuild |
-| No `/ca.crt` | a bundle of public roots compiled into the firmware is used instead |
-| No CA at all | the client refuses to connect. `setInsecure()` is only reachable with `mqtt.allow_insecure` set |
-| Name check | the firmware resolves the broker name itself, dials the address, and still hands the name to the TLS client for SNI and the certificate check |
-| Packet buffer | `mqtt.buffer_in`, default 4096 bytes |
-
-<!-- claim: repo=thesada-fw file=docs/invariants.md match="### Certificate validity dates are not enforced, at any clock value" -->
-<!-- claim: repo=thesada-fw file=platformio.ini match="framework = arduino" -->
-Certificate dates are not enforced, for the reason in step 5: Thesada builds on the prebuilt Arduino-ESP32 libraries. The chain to the CA and the name are checked. Expiry is not, so rotating a broker certificate is something you schedule.
-
-### Client certificates
-
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="static const char\* CERT_NS        = \"thesada-tls\";" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="type: client_cert\|client_key" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.h match="static constexpr size_t CERT_MAX_LEN = 4000;" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="if \(validateClientCertKey\(_clientCert, _clientKey\)\) \{" -->
-<!-- claim: repo=thesada-fw file=src/thesada_config.h match="#define MQTT_MTLS_PORT 8884" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="if \(_brokerPort == MQTT_MTLS_PORT\) \{" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="mqtt.mtls_port_mismatch port=%u mtls_port=%u fallback=password" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/MQTTClient.cpp match="ok = _client.connect\(clientId, nullptr, nullptr, \w+, 0, true, \"offline\"\);" -->
-<!-- claim: repo=thesada-fw file=lib/thesada-core/src/Shell.cpp match="Cert \+ key present - rebooting in 3s to apply \(mTLS on next boot\)" -->
-
-The client certificate and key are not compiled in and not in the config file. They live in NVS, and `cert.set` puts them there on a running device:
-
-| Step | What happens |
-|---|---|
-| Push | `cert.set` over MQTT, once for `client_cert` and once for `client_key`, PEM, under 4000 bytes each |
-| Apply | `cert.apply` restarts the device |
-| Connect | the pair is loaded from NVS and checked with mbedTLS: the certificate must parse and the key must be its private half |
-| Listener | the pair is only presented when `mqtt.port` is the mTLS port, 8884 by default. On any other port the session uses the username and password |
-| Login | on the mTLS listener no username or password is sent. The broker takes the identity from the certificate, as in step 6 |
-
-So a device can start on 8883 with a password, receive its certificate over that session, and move to 8884 once `mqtt.port` says so.
-
-Where `/ca.crt` comes from, how to replace it on a running device, and the public roots in the built-in bundle are in the [CA certificate reference]({{ site.baseurl }}/firmware/architecture/connectivity.html#ca-certificate).
-
 ## Sources
 
 | Topic | Source |

@@ -75,7 +75,7 @@ Node.setTimeout(5000, function() -- one-shot timer, ms
 end)
 ```
 
-Timer queue is 8 slots. A `setTimeout` when full logs a warning and returns `false`; the callback is dropped. Build periodic loops by re-arming inside the callback.
+Timer queue is 8 slots. A `setTimeout` when full logs a warning and returns `false`. The callback is dropped. Build periodic loops by re-arming inside the callback.
 
 `Node.uptime()` and `setTimeout` deadlines count 64-bit uptime, so neither breaks at the 49.7-day `millis()` wrap. Lua numbers are 32-bit floats here, so uptime stays monotonic but its step grows with it (512 ms past 49.7 days, 2 s past 199 days) - fine for second-scale cooldowns.
 
@@ -138,12 +138,12 @@ Common events (varies by build):
 
 | Event | Source | Payload shape |
 |---|---|---|
-| `temperature` | TemperatureModule, SHT31Module | `{ sensors = [{ name, address, temp_c, temp }] }` (SHT31 row adds `humidity`, name `SHT31`); a probe without a reading is `{ name, address, stale = true }` with no `temp_c` or `temp` |
+| `temperature` | TemperatureModule, SHT31Module | `{ sensors = [{ name, address, temp_c, temp }] }` (SHT31 row adds `humidity`, name `SHT31`). A probe without a reading is `{ name, address, stale = true }` with no `temp_c` or `temp` |
 | `current` | ADS1115Module | `{ channels = [{ name, address, raw, voltage_v, current_a, power_w, line_v }] }` |
 | `battery` | BatteryModule | `{ present, voltage_v, percent, charging }` |
 | `alert` | any module / Lua publish | `{ severity, code, message, metric, value, ts }` |
 
-The C++ side publishes to the EventBus as soon as a sensor read completes; subscribing in Lua is the lowest-latency way to react.
+The C++ side publishes to the EventBus as soon as a sensor read completes. Subscribing in Lua is the lowest-latency way to react.
 
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-temperature/src/TemperatureModule.cpp match="case TempVerdict::PowerOn:" -->
 Every DS18B20 probe is listed each cycle. One whose read failed, whose reading the `max_delta_c` guard held back, or that read the 85.0 C power-on value away from its last reading carries `stale = true` and no `temp_c` or `temp`. It is never filled with its last value. Guard every temperature field (`if s.temp_c then`) or skip `s.stale`: comparing or concatenating a missing field throws, and the throw ends the callback's loop over the remaining probes.
@@ -196,7 +196,7 @@ A `config.reload` that changes an MQTT network setting (`mqtt.topic_prefix`, bro
 
 ## Alert envelope
 
-Scripts raise alerts by publishing a JSON object to `<prefix>/alert`. The platform parses the payload as JSON and requires a valid `severity`; everything else is optional metadata.
+Scripts raise alerts by publishing a JSON object to `<prefix>/alert`. The platform parses the payload as JSON and requires a valid `severity`. Everything else is optional metadata.
 
 ```json
 {"severity": "warn", "code": "battery_low", "metric": "battery.voltage", "value": 3.21, "message": "Battery low for 60 s"}
@@ -237,7 +237,7 @@ EventBus.subscribe("temperature", function(data)
 end)
 ```
 
-`triggered` is a per-load script-local; it survives across event ticks but resets on reload. That is usually what you want.
+`triggered` is a per-load script-local. It survives across event ticks but resets on reload. That is usually what you want.
 
 ### Sustain + cooldown
 
@@ -331,10 +331,10 @@ If a script has a syntax error or runtime error during top-level execution, the 
 
 - **Heap pressure**. The Lua state itself costs ~30 KB plus per-script overhead. On a board without PSRAM, heavy table allocations during alert handlers can spike free-heap below the TLS reconnect floor and trigger a preventive reboot. Use `collectgarbage("collect")` from a periodic `Node.setTimeout` if you see linear heap decline.
 - **8 timer slots**. Concurrent `setTimeout` count is hard-capped. Long polling loops should re-arm one timer at a time, not stack many.
-- **No file I/O from Lua at all**. `io` is nil-out for sandbox reasons (see Stdlib sandbox above). Config is read-only from Lua (`Config.get`); a config change goes through the `config.set` shell command, and state leaves the device over MQTT. For LittleFS cleanup use the `fs.rm` shell command.
+- **No file I/O from Lua at all**. `io` is nil-out for sandbox reasons (see Stdlib sandbox above). Config is read-only from Lua (`Config.get`). A config change goes through the `config.set` shell command, and state leaves the device over MQTT. For LittleFS cleanup use the `fs.rm` shell command.
 - **Lua 5.3 integer / float semantics**. `JSON.decode` gives a whole number as an integer and a fractional one as a float (see [`JSON`](#json)). A reading such as `21.0` that the sender wrote with a decimal point arrives as a float, so cast with `math.floor` or `n // 1` (integer division) before string formatting if you want an integer print.
 - **String concatenation in tight loops** allocates. Prefer `table.concat` for building large strings.
-- **Generation guard does not cover top-level side effects**. If `main.lua` allocates a global, hot-reload re-runs it from scratch in a new state - the previous state's global is gone, but any external resource the previous run held (a WiFi socket, a file handle) is also gone. Modules clean up their own resources on script-state teardown; Lua-side helpers should not hold resources that need explicit close.
+- **Generation guard does not cover top-level side effects**. If `main.lua` allocates a global, hot-reload re-runs it from scratch in a new state - the previous state's global is gone, but any external resource the previous run held (a WiFi socket, a file handle) is also gone. Modules clean up their own resources on script-state teardown. Lua-side helpers should not hold resources that need explicit close.
 
 ## See also
 

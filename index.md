@@ -10,8 +10,6 @@ description: "An open-source cellular monitor for the pump house, the barn and t
 {: .home-lead }
 Thesada is an open-source cellular monitor for the pump house, the barn and the cabin. It watches pump current and temperature. When something stops, it sends an alert to your phone. No Wi-Fi needed.
 
-[Get it monitored for you](https://hit-con.ca/monitoring/){: .btn .btn-primary }
-
 ![The base carrier under a LILYGO T-SIM7080G-S3 inside the white printed node case, gasket in the lid groove, brass inserts in the corners and a PG7 cable gland on the side]({{ site.baseurl }}/assets/img/hardware/node-case-white-board.webp){: width="800" height="534" fetchpriority="high"}
 
 ---
@@ -47,7 +45,6 @@ Wi-Fi where there is Wi-Fi, LTE-M cellular where there is none. If a node goes q
 
 ---
 
-**More:** [The problem]({{ site.baseurl }}/about/problem.html) · [Built and checked]({{ site.baseurl }}/about/built-and-checked.html) · [What it does not do yet]({{ site.baseurl }}/about/limits.html) · [Build your own]({{ site.baseurl }}/about/build-on-it.html)
 
 {: .home-strip }
 Latest firmware: [releases on GitHub](https://github.com/Thesada/thesada-fw/releases/latest)

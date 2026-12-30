@@ -13,7 +13,7 @@ Every Thesada device is configured by a single JSON file at `/config.json` on Li
 
 - Path on LittleFS: `/config.json`.
 - Loaded once at boot by `Config::begin()`.
-- Held in memory as the live tree; queries hit RAM, not flash.
+- Held in memory as the live tree. Queries hit RAM, not flash.
 - Mutations stage in RAM and flush to flash on save.
 - A reload re-reads from flash and replaces the in-memory tree atomically (the old tree stays valid until the new one fully parses, then a swap happens).
 
@@ -117,7 +117,7 @@ Within a section, individual fields are optional and fall back to the firmware's
 
 `wifi.power_save` sets WiFi modem sleep: `min_modem` (default), `none` or `max_modem`. Modem sleep saves power, but the radio wakes only at beacon intervals, so inbound traffic waits and TLS sessions run slower. `none` keeps the radio awake. Mains-powered boards can use it. An unknown value runs `min_modem` and logs a warning. The value applies at the next restart. From 26.12.4.
 
-`tls.psram` (default `true`) puts the TLS record buffers in PSRAM, about 33 KB per session, so a Telegram send or `net.http` runs beside the MQTT session without closing it. An OTA download still closes it. Boards without PSRAM run internal whatever the value. The value applies at the next restart. If the MQTT TLS session keeps failing with memory errors over two boots, or on a new OTA image, the board moves TLS to internal memory at once, sets `tls.psram` to `false` and logs `tls.heal action=psram_off`.
+`tls.psram` (default `true`) puts the TLS record buffers in PSRAM, about 33 KB per session, so a Telegram send or `net.http` runs beside the MQTT session without closing it while PSRAM has a free block of 40 KB. An OTA download still closes it. Boards without PSRAM run internal whatever the value. The value applies at the next restart. If the MQTT TLS session keeps failing with memory errors over two boots, or on a new OTA image, the board moves TLS to internal memory at once, sets `tls.psram` to `false` and logs `tls.heal action=psram_off`.
 
 ## What is not in config.json
 
@@ -125,8 +125,8 @@ Three things a device carries are deliberately outside `/config.json`, so a conf
 
 | Item | Where it lives | Notes |
 |---|---|---|
-| Device identity: `device_id` + Ed25519 keypair | NVS namespace `thesada-ident` | Minted on first boot from the factory MAC. `identity.info` reads the public half, `identity.reset --yes` erases the pair; nothing reads or writes the private key |
-| mTLS client certificate + key | NVS, via `cert.set` | Separate from identity; erased by `cert.clear`, not by a config reset |
+| Device identity: `device_id` + Ed25519 keypair | NVS namespace `thesada-ident` | Minted on first boot from the factory MAC. `identity.info` reads the public half, `identity.reset --yes` erases the pair. Nothing reads or writes the private key |
+| mTLS client certificate + key | NVS, via `cert.set` | Separate from identity. Erased by `cert.clear`, not by a config reset |
 | Secrets provisioned with `secret.set` | NVS namespace `thesada-secrets` | Write-only. Resolution is NVS first, then the matching `config.json` field, then empty |
 
 `device_id` is `thesada-` plus 12 lowercase hex digits of the full six-byte factory MAC - all six bytes, because Espressif assigns them sequentially and a short suffix collides across manufacturer prefixes. It is not settable and does not appear in `config.json`. Read it with `identity.info` or `chip.info`.
@@ -137,7 +137,7 @@ Three things a device carries are deliberately outside `/config.json`, so a conf
 
 Compiling a module into the firmware does not run it. Each module reads its own `enabled` flag at boot and stays completely dark - no hardware probe, no handlers, no log lines - unless activated. Modules fall into two tiers that differ only in what an **absent** `enabled` key means:
 
-- **Core** - `wifi`, `mqtt`, `ota`, `heartbeat`, `cellular`, `power`. Default **on**. An absent key means the module runs; set `"enabled": false` to turn one off. This is how `"wifi": { "enabled": false }` forces a device onto the cellular transport without removing WiFi credentials.
+- **Core** - `wifi`, `mqtt`, `ota`, `heartbeat`, `cellular`, `power`. Default **on**. An absent key means the module runs. Set `"enabled": false` to turn one off. This is how `"wifi": { "enabled": false }` forces a device onto the cellular transport without removing WiFi credentials.
 - **Optional** - `temperature`, `ads1115`, `battery`, `sht31`, `sd`, `pwm`, `telegram`, `web`, `lua`, `gnss`, `lora`. Default **off**. An absent or `false` key means the module never inits. You must set `"enabled": true` to activate it, in addition to any other fields that section needs.
 
 So a minimal config is just `device`, `wifi`, and `mqtt` - and on such a device every optional module is off. To enable an optional sensor or service, add its section with `"enabled": true`.
@@ -218,7 +218,7 @@ config.get temperature.sensors.0.name   # array index by number
 config.dump                              # print the whole tree
 ```
 
-`config.get` walks dot-notation; integers in the path are treated as array indices. Returns `null` for missing keys without raising an error.
+`config.get` walks dot-notation. Integers in the path are treated as array indices. Returns `null` for missing keys without raising an error.
 
 ### From Lua
 
@@ -227,7 +227,7 @@ local prefix = Config.get("mqtt.topic_prefix")
 local unit   = Config.get("temperature.unit") or "C"
 ```
 
-See [Lua Scripting - Config](lua-scripting.html#config) for the full binding semantics. Lua reads return strings for complex subtrees; parse with `JSON.decode` if you need a table.
+See [Lua Scripting - Config](lua-scripting.html#config) for the full binding semantics. Lua reads return strings for complex subtrees. Parse with `JSON.decode` if you need a table.
 
 ## Writing config
 
@@ -304,7 +304,7 @@ The hashes are not authentication - a device can publish whatever it computes. T
 
 ### Forced republish after a config push
 
-When a management process pushes a new `/config.json` via the chunked-write path and follows up with `config.reload`, the firmware re-emits `<prefix>/info` immediately after the reload completes. Subscribers see the new hash in the same round trip; no need to wait for the next regular publish or to disconnect/reconnect.
+When a management process pushes a new `/config.json` via the chunked-write path and follows up with `config.reload`, the firmware re-emits `<prefix>/info` immediately after the reload completes. Subscribers see the new hash in the same round trip. No need to wait for the next regular publish or to disconnect/reconnect.
 
 A `config.reload` issued without preceding writes also re-emits `/info`. This is the cheapest way to ask a device "what is your current hash" when the retained payload may have gone stale because of a broker restart that lost retained state.
 
@@ -331,7 +331,7 @@ A bad `mqtt.broker` / `port` / `user` / `password` edit on a remote device would
 
 1. Every successful broker connect snapshots the four connection-critical `mqtt` keys to NVS as "last-good".
 2. When connecting fails repeatedly, the device reboots to clear a possibly wedged TLS stack - after `mqtt.reboot_after_fails` consecutive failures (default 30), at most `mqtt.max_exhaust_reboots` times (default 3). Each such reboot records which config was failing.
-3. If the reboot budget is spent and the still-current config is exactly the one that kept failing, the firmware restores the last-good snapshot and reconnects with it. The device stays reachable; your edit is undone rather than the device lost.
+3. If the reboot budget is spent and the still-current config is exactly the one that kept failing, the firmware restores the last-good snapshot and reconnects with it. The device stays reachable. Your edit is undone rather than the device lost.
 
 What does NOT trigger a rollback:
 
@@ -386,8 +386,8 @@ See [CLI Reference - Request correlation](cli-reference.html#request-correlation
 - **Forgetting `config.reload` after `fs.write`**: the file on flash is new but the in-memory tree is old, so the device keeps running with the previous values. The retained `<prefix>/info` on the broker also still shows the previous `config_hash` because `/info` only republishes on connect or after a `config.reload`. Always follow `fs.write /config.json` with `config.reload` so both the live config and the public hash advance together.
 - **Quoting in `config.set`**: values are parsed as JSON. `config.set device.name foo` writes the string `foo` as JSON-parsed (works because bare-word JSON is permissive in some parsers, but rely on quoting for safety). Always quote string values.
 - **Whole-tree replacement via `config.set`**: not supported. `config.set` is scalar-only. Use `fs.write` + `config.reload` for sub-trees.
-- **Secrets in `config.json`**: by default WiFi passwords, MQTT credentials, Telegram bot tokens, and the web admin password live in plain JSON on LittleFS - treat the file as a secret. Each of those can instead be provisioned into NVS with `secret.set`, where it survives a config reset, never appears in `config.dump`, and wins over the config value. The plain-config path stays fully supported; see [CLI Reference - Secrets](cli-reference.html#secrets). The per-device mTLS client cert + key are always NVS-only.
-- **Heartbeat field**: `device.heartbeat_s` controls some periodic publishes; reading it as a tunable for sensor intervals is wrong. Per-module sensor intervals are in their own sections (`sht31.interval_s`, `temperature.interval_s`, etc).
+- **Secrets in `config.json`**: by default WiFi passwords, MQTT credentials, Telegram bot tokens, and the web admin password live in plain JSON on LittleFS - treat the file as a secret. Each of those can instead be provisioned into NVS with `secret.set`, where it survives a config reset, never appears in `config.dump`, and wins over the config value. The plain-config path stays fully supported. See [CLI Reference - Secrets](cli-reference.html#secrets). The per-device mTLS client cert + key are always NVS-only.
+- **Heartbeat field**: `device.heartbeat_s` controls some periodic publishes. Reading it as a tunable for sensor intervals is wrong. Per-module sensor intervals are in their own sections (`sht31.interval_s`, `temperature.interval_s`, etc).
 
 ## See also
 

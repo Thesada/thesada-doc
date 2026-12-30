@@ -7,7 +7,7 @@ description: "How the platform tracks, versions, and detects drift in each devic
 
 # Config Management
 
-The platform keeps a current copy and a full change history of each device's config and Lua scripts, and detects drift automatically - no polling, no scheduled jobs. The on-device `config.json` format itself is documented under [Firmware Config]({{ site.baseurl }}/firmware/config.html); this page covers how the platform tracks and versions those files.
+The platform keeps a current copy and a full change history of each device's config and Lua scripts, and detects drift automatically - no polling, no scheduled jobs. The on-device `config.json` format itself is documented under [Firmware Config]({{ site.baseurl }}/firmware/config.html). This page covers how the platform tracks and versions those files.
 
 ## Drift detection
 
@@ -42,7 +42,7 @@ Pulled content is validated before it is stored: a config must parse as a JSON o
 | Store | Holds |
 |---|---|
 | current state | one row per (device, path): the file content, its SHA-256, and where the change came from |
-| history | an immutable, append-only log; every SHA change is appended with a link to the previous SHA |
+| history | an immutable, append-only log. Every SHA change is appended with a link to the previous SHA |
 
 A new history row is written only when the content actually changes - a re-reported identical hash does not create one. The result is a forensic chain of every config and script version a device has run, with no duplicate rows.
 

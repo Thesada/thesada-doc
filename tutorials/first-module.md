@@ -35,7 +35,7 @@ Two things decide whether your module is in a build and whether it runs:
 | Gate | Where | What it does |
 |---|---|---|
 | `ENABLE_<NAME>` | `src/thesada_config.h`, compile time | leaves the module out of the binary entirely when unset |
-| `"enabled": true` | your block in `config.json`, runtime | the registry skips a module whose block lacks it; only core modules default on |
+| `"enabled": true` | your block in `config.json`, runtime | the registry skips a module whose block lacks it. Only core modules default on |
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/Module.h match="Constructor must be trivial" -->
 The constructor must stay empty. The registry builds every module before `Config` has loaded, so anything with a side effect goes in `begin()`.
@@ -189,7 +189,7 @@ Every module lists itself in `lib_deps` because self-registering code is never r
 ## 4. The config block
 
 <!-- claim: repo=thesada-fw file=lib/thesada-core/src/Config.h match="static JsonObject get\(\)" -->
-`Config::get()` returns the whole `config.json` as a JSON object; `cfg["soil"]["pin"] | 4` reads a key with a default. Add the block to `data/config.json`:
+`Config::get()` returns the whole `config.json` as a JSON object. `cfg["soil"]["pin"] | 4` reads a key with a default. Add the block to `data/config.json`:
 
 ```json
 "soil": {
@@ -285,10 +285,9 @@ printf '/scripts/rules.lua\n%s' "$(cat soil-rule.lua)" | mosquitto_pub -t "$pref
 mosquitto_pub -t "$prefix/cli/lua.reload" -m ''
 ```
 
-Pull the probe out of the soil and the alert lands on `<prefix>/alert` within one interval. Iterate on the rule the same way; the firmware never changes again.
+Pull the probe out of the soil and the alert lands on `<prefix>/alert` within one interval. Iterate on the rule the same way. The firmware never changes again.
 
 ## Where next
 
 - The alert rule wants sustain and cooldown before it goes near a phone. [Alerts]({{ site.baseurl }}/firmware/architecture/alerts.html) has the pattern.
 - A command of your own for an output module: `Shell::registerCommand` in `begin()`, and the same handler answers on serial, HTTP and MQTT. See [CLI Reference]({{ site.baseurl }}/firmware/cli-reference.html#adding-new-commands).
-- Why the framework is shaped like this at all: [Why this way]({{ site.baseurl }}/firmware/architecture/why-this-way.html).

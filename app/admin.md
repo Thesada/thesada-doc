@@ -15,8 +15,8 @@ This page is a tour of each admin area.
 
 <!-- claim: repo=thesada-app ref=dev file=pkg/web/templates/admin-tenants.html match="title=\"Users with an alert subscription on an enabled channel\">Subscribers</th>" -->
 <!-- claim: repo=thesada-app ref=dev file=pkg/web/templates/admin-tenants.html match="\{\{if and \.DeviceCount \(not \.SubscriberCount\)\}\}text-rose-700\{\{end\}\}" -->
-<!-- claim: repo=thesada-app ref=dev file=pkg/service/tenant.go match="func \(s \*TenantService\) CountSubscribersAny" -->
-`/admin/tenants` lists every tenant and lets you create one (slug plus display name) or delete one. Each row shows users and devices against their quotas, alerts per day, and **Subscribers**: how many of the tenant's users have an alert subscription on an enabled channel. The count turns red when the tenant has devices and no subscriber, which means its alerts reach nobody (see [Alerts]({{ site.baseurl }}/app/architecture.html#alerts)). Within a tenant, `/admin/tenants/{slug}/users` manages its users:
+<!-- claim: repo=thesada-app ref=dev file=pkg/service/tenant.go match="Subscribers  int // users with a subscription on an enabled, confirmed channel" -->
+`/admin/tenants` lists every tenant and lets you create one (slug plus display name) or delete one. Each row shows users and devices against their quotas, alerts per day, and **Subscribers**: how many of the tenant's users have an alert subscription on an enabled, confirmed channel. The count turns red when the tenant has devices and no subscriber, which means its alerts reach nobody (see [Alerts]({{ site.baseurl }}/app/architecture.html#alerts)). Within a tenant, `/admin/tenants/{slug}/users` manages its users:
 
 | Action | What it does |
 |---|---|
@@ -36,7 +36,7 @@ This page is a tour of each admin area.
 
 ### Pairing
 
-`/admin/devices/pair` issues and revokes per-device mTLS certificates. Issuing signs a client certificate from the internal CA, stores it, and pushes it to the device; revoking removes it. `/admin/ca.crt` downloads the CA certificate. The same issuance is available programmatically - see [API: pair]({{ site.baseurl }}/app/api.html).
+`/admin/devices/pair` issues and revokes per-device mTLS certificates. Issuing signs a client certificate from the internal CA, stores it, and pushes it to the device. Revoking removes it. `/admin/ca.crt` downloads the CA certificate. The same issuance is available programmatically - see [API: pair]({{ site.baseurl }}/app/api.html).
 
 ## Device config
 
@@ -49,7 +49,7 @@ This page is a tour of each admin area.
 
 ### Device secrets
 
-`/admin/devices/{id}/secrets` holds the per-device overrides for the write-only secret fields (`mqtt.password`, `telegram.bot_token`, `web.password`, `wifi.ap_password`, per-SSID WiFi passwords). Values are encrypted at rest and never displayed; the page shows two columns, **Stored** (the app store) and **Device** (the live NVS state, read over MQTT when the device answers). Setting a field stores it.
+`/admin/devices/{id}/secrets` holds the per-device overrides for the write-only secret fields (`mqtt.password`, `telegram.bot_token`, `web.password`, `wifi.ap_password`, per-SSID WiFi passwords). Values are encrypted at rest and never displayed. The page shows two columns, **Stored** (the app store) and **Device** (the live NVS state, read over MQTT when the device answers). Setting a field stores it.
 
 <!-- claim: repo=thesada-app ref=dev file=pkg/web/templates/admin-device-secrets.html match="title=\"Not in NVS: the device reads config\.json, which may be blank\">config/none</span>" -->
 <!-- claim: repo=thesada-app ref=dev file=pkg/web/admin_secrets.go match="out\[f\] = \"none\"" -->
@@ -76,7 +76,7 @@ When invite-only mode is on, signups land on `/admin/waitlist`. Review an entry 
 
 ## Impersonation
 
-`/admin/impersonate/{slug}` lets a super-admin view the platform as a given tenant for support and debugging; the data views switch to that tenant. Clear it to return to the full cross-tenant view.
+`/admin/impersonate/{slug}` lets a super-admin view the platform as a given tenant for support and debugging. The data views switch to that tenant. Clear it to return to the full cross-tenant view.
 
 ## Debug
 

@@ -75,14 +75,14 @@ The full config lives on LittleFS at `/config.json`. Edit via the web UI, HTTP A
 - After discovery, sensor addresses and names are saved to config
 - `conversion_wait_ms: 850` gives reliable reads on long wire runs (default 750)
 - `unit: "F"` publishes in Fahrenheit (thresholds in alert scripts always use Celsius)
-- `read_retries: 2` re-reads a probe on a transient bus fault before reporting it stale (default 2). DS18B20 scratchpad CRC is always checked by the driver; this adds retries on top.
+- `read_retries: 2` re-reads a probe on a transient bus fault before reporting it stale (default 2). DS18B20 scratchpad CRC is always checked by the driver. This adds retries on top.
 - `max_delta_c: 40` holds a reading that jumps more than 40 C from the last accepted one - guards against marginal-bus garbage (long flying leads can read wildly wrong but CRC-valid). The held probe publishes as `stale` with no value. The next reading within 40 C of the held one is accepted and becomes the new baseline, so one real step (a probe returning mid fire-up) does not lock it out. The first reading after boot is accepted unchecked. Set `0` to disable.
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/temp_guard_policy.h match="TEMP_POWER_ON_C      = 85\.0f;\nconstexpr float TEMP_POWER_ON_NEAR_C = 2\.0f;" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-core/src/temp_guard_policy.h match="return TempVerdict::PowerOn;  // never a held reading another one confirms" -->
 <!-- claim: repo=thesada-fw ref=dev file=lib/thesada-mod-temperature/src/TemperatureModule.cpp match="temp\.read_rejected addr=%s last=%\.2f got=%\.2f reason=power_on" -->
 - 85.0 C is the DS18B20 power-on value, read after a reset before the first conversion. A reading of exactly 85.0 C is held back and the probe publishes as `stale`, logged as `temp.read_rejected reason=power_on`, unless the last accepted reading is within 2 C of it. This check runs even with `max_delta_c: 0` and on the first reading after boot. Repeats never confirm 85.0, and it never counts as the reading that confirms a jump. A boiler that really sits at 85 C keeps reading, because its last reading was close. One already at 85 C at boot reads `stale` until its first reading that is not exactly 85.00.
 
-**Multiple 1-Wire buses:** to drive more than one bus, replace the scalar `pin` with a `buses` list. Each bus gets its own GPIO; probes from all buses aggregate into one sensor list (DS18B20 ROM addresses are globally unique):
+**Multiple 1-Wire buses:** to drive more than one bus, replace the scalar `pin` with a `buses` list. Each bus gets its own GPIO. Probes from all buses aggregate into one sensor list (DS18B20 ROM addresses are globally unique):
 
 ```json
 "temperature": {
@@ -94,7 +94,7 @@ The full config lives on LittleFS at `/config.json`. Edit via the web UI, HTTP A
 
 The scalar `pin` form still works and is treated as a single bus.
 
-**Live probe management:** attach or swap a probe without rebooting - run `temp.discover` over the [CLI]({{ site.baseurl }}/firmware/cli-reference/) to re-walk every bus and pick up new probes; `temp.discover --prune` drops probes that no longer respond and clears their stale entries.
+**Live probe management:** attach or swap a probe without rebooting - run `temp.discover` over the [CLI]({{ site.baseurl }}/firmware/cli-reference/) to re-walk every bus and pick up new probes. `temp.discover --prune` drops probes that no longer respond and clears their stale entries.
 
 **Current sensing (ADS1115 + CT clamps):**
 
@@ -132,7 +132,7 @@ The scalar `pin` form still works and is treated as a single bus.
 - `dc` does not change `gain`. Pick a `gain` for a DC channel from the sensor's highest output, not from the clamp examples above: `0.256` suits a CT clamp's small swing and pins a 0.5 to 4.5 V transducer at the top of the range. `gain` is the full-scale voltage in V, rounded up to the next ADS1115 range: `0.256`, `0.512`, `1.024`, `2.048`, `4.096` or `6.144`. A rounded value logs `ads.gain_rounded`, and an absent `gain` means `1.024`. Choose the smallest range at or above the sensor's maximum: a sensor that tops out at 4.5 V needs `6.144`, one that tops out at 3 V needs `4.096`. A DC channel has no saturation check, so a signal past full scale reads as full scale with no log line.
 - The range sets the scale, not what the input pins tolerate. Per the ADS1115 datasheet every analog input has to stay between GND and the chip's supply (VDD), whatever the gain. On a chip powered from 3.3 V nothing above 3.3 V can be read, even at `6.144`. A 5 V sensor on a chip powered from 3.3 V needs a divider, and the `clamp_a_per_v` scale then has to include the divider ratio.
 
-**Multiple ADS1115 chips:** to read more than 4 channels, wire a second ADS1115 at a different I2C address (ADDR pin to VDD = 0x49) and list both under `devices`. Each device carries its own `channels`; `i2c_sda` / `i2c_scl` / `interval_s` / `line_voltage` stay shared at the top level:
+**Multiple ADS1115 chips:** to read more than 4 channels, wire a second ADS1115 at a different I2C address (ADDR pin to VDD = 0x49) and list both under `devices`. Each device carries its own `channels`. `i2c_sda` / `i2c_scl` / `interval_s` / `line_voltage` stay shared at the top level:
 
 ```json
 "ads1115": {

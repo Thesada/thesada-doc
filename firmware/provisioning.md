@@ -53,7 +53,7 @@ The passphrase is generated inside the script and never crosses argv or stdout. 
 
 Without `qrcode` the PNG is skipped and the text payload still renders through any QR encoder (`qrencode -o join.png < join-wifi.txt`).
 
-NVS is write-only, so those files are the only copy of the passphrase - back them up or the AP cannot be joined again. The script is idempotent: a device that already holds a passphrase and still has its artifact directory is left alone. A device that holds one whose artifact is missing is refused, because the value cannot be read back; `--force` rotates it instead.
+NVS is write-only, so those files are the only copy of the passphrase - back them up or the AP cannot be joined again. The script is idempotent: a device that already holds a passphrase and still has its artifact directory is left alone. A device that holds one whose artifact is missing is refused, because the value cannot be read back. `--force` rotates it instead.
 
 Requirements: `python3` with `pyserial`, and `pio` unless you pass `--skip-upload`. A board that reports no device id has not yet booted an image that can mint one - boot a non-rescue build once, then retry.
 
@@ -77,10 +77,10 @@ config.reload
 Passwords can live in NVS instead of `config.json`: provision with
 `secret.set wifi.password:<ssid> <password>` (one entry per SSID) and
 `secret.set mqtt.password <password>`, then leave the config fields
-blank. NVS wins over config at every read site; see
+blank. NVS wins over config at every read site. See
 [CLI Reference]({{ site.baseurl }}/firmware/cli-reference/#secrets).
 
-`config.set` persists each key on its own - there is no separate save step in normal use. `config.save` exists only to flush programmatic changes that bypass `config.set`. Network keys (broker, port, credentials, prefix) do not take effect until `config.reload` reconnects the MQTT client; a `restart` also applies them.
+`config.set` persists each key on its own - there is no separate save step in normal use. `config.save` exists only to flush programmatic changes that bypass `config.set`. Network keys (broker, port, credentials, prefix) do not take effect until `config.reload` reconnects the MQTT client. A `restart` also applies them.
 
 ## Reconfigure over MQTT
 
@@ -146,4 +146,4 @@ The keys you touch during provisioning. See [Config Management]({{ site.baseurl 
 | `mqtt.user` | `<username>` | MQTT username |
 | `mqtt.password` | `<password>` | MQTT password |
 | `mqtt.topic_prefix` | `<root>/<tenant>/<device-id>` | Root of all device topics |
-| `wifi.ap_password` | `<passphrase>` | Fallback-AP passphrase. Without a usable value the AP refuses to start; normally seeded by `flash-provision.sh` |
+| `wifi.ap_password` | `<passphrase>` | Fallback-AP passphrase. Without a usable value the AP refuses to start. Normally seeded by `flash-provision.sh` |

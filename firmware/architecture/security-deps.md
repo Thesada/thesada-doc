@@ -32,7 +32,7 @@ No other files touched. `ModuleRegistry.cpp` has zero module-specific code - sel
 | Rate limiting | every authenticated route: 5 wrong credentials per source IP trigger a 30 s lockout (returns 429). Table holds 16 IPs plus one shared overflow entry. Once all 16 slots hold live IPs, every other IP counts on the overflow entry, so while it is locked a new IP gets 429 even with valid credentials. The overflow lock ends 30 s after it started like any other, and its next wrong guess locks it again at once. A slot frees on a success or after 10 min quiet. |
 | WebSocket terminal | `GET /api/ws/token` (auth-gated) returns a single-use token, valid 30 s and bound to the caller IP. `/ws/serial?token=<hex>` spends it in the handshake. At most 4 open grants, a full table answers 503 |
 | Path traversal | `/api/file` rejects any path containing `..` |
-| TLS | MQTT and OTA load the CA from `/ca.crt` on LittleFS. If that file is missing or empty, both subsystems fall back to a PROGMEM bundle baked into the firmware (common public TLS roots). The rotation path stays flash-based; the bundle is a safety net for wiped data partitions. See TLS exceptions below. |
+| TLS | MQTT and OTA load the CA from `/ca.crt` on LittleFS. If that file is missing or empty, both subsystems fall back to a PROGMEM bundle baked into the firmware (common public TLS roots). The rotation path stays flash-based. The bundle is a safety net for wiped data partitions. See TLS exceptions below. |
 
 **Token auth flow:**
 
@@ -70,7 +70,7 @@ The TLS stack on this build never checks certificate dates (`notBefore`, `notAft
 | Path | Reason | Risk |
 |---|---|---|
 | MQTT with `mqtt.allow_insecure` set, and no CA at all | The file is missing and the baked bundle is empty. That is a build fault. The flag is opt-in. Without the flag the client refuses to connect. | No certificate check, and only because it was turned on. |
-| Webhook (operator endpoint) | Arbitrary URL configured by operator - no fixed CA to pin against by default. Uploading `/webhook-ca.crt` (endpoint root, self-signed included) switches the client to verified TLS; without it the client stays unverified. | Operator-chosen endpoint; treat as untrusted upstream unless a CA is uploaded. |
+| Webhook (operator endpoint) | Arbitrary URL configured by operator - no fixed CA to pin against by default. Uploading `/webhook-ca.crt` (endpoint root, self-signed included) switches the client to verified TLS. Without it the client stays unverified. | Operator-chosen endpoint. Treat as untrusted upstream unless a CA is uploaded. |
 
 The Telegram Bot API client now validates against Go Daddy Root G2 (baked into `telegram_ca_progmem.h` with a `/telegram-ca.crt` LittleFS override, mirroring the OTA CA pattern). If no CA is available the request fails closed instead of falling back to `setInsecure()`, so bot tokens stop leaking over unverified TLS.
 
@@ -99,7 +99,7 @@ The mode is a property of the session that spoke, frozen at dispatch rather than
 
 Serial and the HTTP/WebSocket surfaces are not gated by this: serial implies physical access, and HTTP has its own admin auth. A build with `MQTT_TLS` undefined (the local plaintext-broker escape hatch) has no per-device identity to gate on, so the gate is a no-op there.
 
-This is authorization, not device authentication. A leaked per-device certificate still gets the full surface; the CLI carries no signature and no replay protection.
+This is authorization, not device authentication. A leaked per-device certificate still gets the full surface. The CLI carries no signature and no replay protection.
 
 ### Lua sandbox
 
@@ -115,13 +115,13 @@ First boot derives a `device_id` from the full six-byte factory MAC and mints an
 |---|---|
 | NVS namespace | `thesada-ident` |
 | Device id shape | `thesada-` plus 12 lowercase hex digits of the factory MAC |
-| CLI reach | `identity.info` / `chip.info` print the id and public key, `identity.reset --yes` erases the pair; no `secret.*` field maps to this namespace and nothing prints or accepts the private key |
-| Private key exposure | loaded, used, and zeroized inside the signing call; never printed by any command |
+| CLI reach | `identity.info` / `chip.info` print the id and public key, `identity.reset --yes` erases the pair. No `secret.*` field maps to this namespace and nothing prints or accepts the private key |
+| Private key exposure | loaded, used, and zeroized inside the signing call. Never printed by any command |
 | Rescue builds | read the stored id and key, never mint or sign |
 
 The id uses all six MAC bytes rather than a suffix, because Espressif assigns sequentially and a short suffix collides across manufacturer prefixes. Writes go secret key, public key, then id, and the load path gates on the id, so a write interrupted midway reads back as absent and regenerates cleanly rather than yielding half an identity. An all-zero key read is treated the same way.
 
-`identity.info` and `chip.info` report the id and the public key. Neither prints the private half. `identity.reset --yes` wipes the pair and reboots to mint a new one; anything that trusted the old public key has to be re-paired.
+`identity.info` and `chip.info` report the id and the public key. Neither prints the private half. `identity.reset --yes` wipes the pair and reboots to mint a new one. Anything that trusted the old public key has to be re-paired.
 
 Reset does not touch the mTLS client certificate. That lives in its own namespace and only `cert.clear` removes it, so a paired unit keeps broker access across an identity reset and the app must revoke the certificate separately. Reset invalidates possession proofs, not an already-issued certificate.
 
@@ -179,7 +179,7 @@ GitHub Actions pipeline (`.github/workflows/ci.yml`):
 | Adafruit ADS1X15 | 2.6.2 | ADS1115 ADC |
 | HTTPClient + WiFiClientSecure | built-in | OTA manifest fetch + TLS |
 | mbedtls | built-in | SHA256 verification for OTA + config drift detection |
-| libsodium | built-in | Ed25519 keypair for device identity (~97 KB of flash; compiled out of rescue builds) |
+| libsodium | built-in | Ed25519 keypair for device identity (~97 KB of flash,  out of rescue builds) |
 
 > **`espressif32` 6.13.0 requires `intelhex`** in the PlatformIO Python environment (used to build the bootloader). Install once:
 > ```bash

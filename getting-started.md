@@ -27,7 +27,7 @@ firmware's bench target and the right place to start before moving to a field bo
 | `mosquitto` clients | `mosquitto_sub` / `mosquitto_pub`, to watch the device publish |
 
 The SHT31 sensor is optional. Without it the board still boots, connects, and
-publishes device telemetry (heap, MQTT status); the temperature rows just stay empty.
+publishes device telemetry (heap, MQTT status). The temperature rows just stay empty.
 
 ## 1. Clone and install the toolchain
 
@@ -81,7 +81,7 @@ pio run -e esp32-s3-debug --target uploadfs    # LittleFS (config.json + ca.crt)
 ```
 
 The first build downloads the toolchain and compiles every module, so it takes a
-few minutes; later builds are incremental. A successful `upload` ends like this:
+few minutes. Later builds are incremental. A successful `upload` ends like this:
 
 ```text
 Auto-detected: /dev/ttyACM0
@@ -156,7 +156,7 @@ characters or still the `changeme` placeholder. Set a real one and reboot.
 
 1. On a laptop or phone, join the `<device_id>-setup` WiFi network with the
    `wifi.ap_password` you set in step 2. A captive portal opens the dashboard
-   automatically; if it does not, browse to `http://192.168.4.1/`.
+   automatically. If it does not, browse to `http://192.168.4.1/`.
 2. Open the **Config** tab and log in as `admin` with the `web.password` you
    set in step 2. `changeme` and an empty password are rejected by design -
    the firmware locks the whole admin surface until a real password is set.
@@ -220,11 +220,11 @@ sensor is attached) follows on its own topics.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| No serial output | Charge-only cable or wrong port | Use a data cable; check the port in `pio device list` |
-| Monitor stays blank on an S3 | Native USB re-enumerates on reset | Press RST, then launch the monitor within ~3 s; pin `-p /dev/ttyACMx` if several boards are attached |
+| No serial output | Charge-only cable or wrong port | Use a data cable. Check the port in `pio device list` |
+| Monitor stays blank on an S3 | Native USB re-enumerates on reset | Press RST, then launch the monitor within ~3 s. Pin `-p /dev/ttyACMx` if several boards are attached |
 | Watching the wrong device | More than one board plugged in | `pio device list`, match by MAC, then `-p` the right port |
 | `Could not find port` / permission denied (Linux) | Missing udev rules | Install `99-platformio-udev.rules` (see the PlatformIO udev-rules docs) |
-| AP never appears | WiFi actually connected, or AP timed out | Check the log for a connect line; wait for the 5 min retry |
+| AP never appears | WiFi actually connected, or AP timed out | Check the log for a connect line. Wait for the 5 min retry |
 | AP never appears, log says `wifi.ap_refused` | `wifi.ap_password` absent, under 8 chars, or still `changeme` | Set a real passphrase in `config.json`, or `secret.set wifi.ap_password <value>` over serial, then reboot |
 | MQTT never connects | Broker CA is not in the baked bundle, and `ca.crt` is missing or wrong | Re-run the `uploadfs` step with that broker's CA in `data/ca.crt` |
 | `mosquitto_sub` sees nothing | Prefix mismatch | Match the `-t` filter to the `topic_prefix` you set |
@@ -235,8 +235,6 @@ You now have a device that boots, connects, and publishes. From here:
 
 - [Build your first module]({{ site.baseurl }}/tutorials/first-module.html) - a sensor
   module of your own, publishing to MQTT, with a Lua rule reacting to it.
-- [Why this way]({{ site.baseurl }}/firmware/architecture/why-this-way.html) - the
-  design decisions behind the firmware, stated as opinions.
 - [Write your own alert rules]({{ site.baseurl }}/firmware/lua-scripting.html) - the Lua
   runtime lets you add rules without recompiling.
 - [Provisioning]({{ site.baseurl }}/firmware/provisioning.html) - the serial-console and

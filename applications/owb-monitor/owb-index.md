@@ -47,7 +47,7 @@ flowchart TD
   A -- "email, Telegram, webhook" --> Y[Your phone]
 ```
 
-Four DS18B20 probes on the 1-Wire bus measure supply and return temperatures on both hydronic loops. Two SCT-013-030 clamps feed the ADS1115 ADC for pump current. The firmware publishes every reading and every alert over MQTT with TLS. When Wi-Fi drops, the SIM7080G modem connects to the same broker over LTE-M, with TLS. The [web app]({{ site.baseurl }}/app/) stores the readings and sends the alerts. Home Assistant and the direct Telegram and webhook path from the node are optional. See [Alerts]({{ site.baseurl }}/firmware/architecture/alerts.html) and [Connectivity]({{ site.baseurl }}/firmware/architecture/connectivity.html).
+Four DS18B20 probes on the 1-Wire bus measure supply and return temperatures on both hydronic loops. Two SCT-013-030 clamps feed the ADS1115 ADC for pump current. The firmware publishes every accepted reading and every alert over MQTT with TLS. A held reading publishes as `stale`, see [Firmware config]({{ site.baseurl }}/applications/owb-monitor/owb-firmware-config.html). When Wi-Fi drops, the SIM7080G modem connects to the same broker over LTE-M, with TLS. The [web app]({{ site.baseurl }}/app/) stores the readings and sends the alerts. Home Assistant and the direct Telegram and webhook path from the node are optional. See [Alerts]({{ site.baseurl }}/firmware/architecture/alerts.html) and [Connectivity]({{ site.baseurl }}/firmware/architecture/connectivity.html).
 
 ---
 
@@ -59,18 +59,6 @@ Four DS18B20 probes on the 1-Wire bus measure supply and return temperatures on 
 - AC current draw - barn loop pump
 
 **Collection interval:** 60s (temperature), 60s (current)
-
----
-
-## Enclosure
-
-The node sits in an IP65 junction box mounted near the boiler. The LTE antenna is stuck to the inside of the enclosure wall for cellular fallback when WiFi is unavailable.
-
-![OWB monitor in enclosure with LTE antenna]({{ site.baseurl }}/assets/img/modules/owb-monitor/module-in-enclosure.webp)
-
-Cable glands (PG7 for temperature sensor wires, PG9 for current clamps) keep the enclosure sealed while allowing cable entry.
-
-![PG7/PG9 cable glands detail]({{ site.baseurl }}/assets/img/modules/owb-monitor/cable-glands-detail.png)
 
 ---
 
